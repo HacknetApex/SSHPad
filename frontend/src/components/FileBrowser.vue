@@ -124,6 +124,10 @@ function openEntry(entry: FileEntry) {
   if (entry.isDir) navigatePath(entry.path)
 }
 
+function onRowDblClick(row: FileEntry) {
+  if (row.isDir) openEntry(row)
+}
+
 async function upload() {
   try {
     const picked = await Dialogs.OpenFile({
@@ -256,10 +260,11 @@ onMounted(loadInitial)
       stripe
       class="file-table"
       @row-contextmenu="openContextMenu"
+      @row-dblclick="onRowDblClick"
     >
       <el-table-column label="名称" min-width="260">
         <template #default="{ row }">
-          <span class="entry-name" @click="openEntry(row)">
+          <span class="entry-name" @dblclick.stop="openEntry(row)">
             <el-icon :color="row.isDir ? '#f5c451' : '#8b95a8'">
               <Folder v-if="row.isDir" />
               <Document v-else />

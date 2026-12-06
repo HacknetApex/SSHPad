@@ -7,8 +7,9 @@ const props = defineProps<{ win: WindowState; desktop: DesktopState }>()
 
 const connectionId = computed(() => Number(props.win.payload?.connectionId || props.desktop.connectionId) || undefined)
 const initialPath = computed(() => (props.win.payload?.path as string | undefined) || undefined)
+const pathKey = computed(() => initialPath.value || 'home')
 </script>
 
 <template>
-  <FilesView :connection-id="connectionId" :initial-path="initialPath" />
+  <FilesView :key="pathKey" :connection-id="connectionId" :initial-path="initialPath" />
 </template>

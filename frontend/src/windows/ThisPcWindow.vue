@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Coin, Document, FolderOpened, HomeFilled, Setting } from '@element-plus/icons-vue'
+import { Coin, Document, FolderOpened, HomeFilled, Refresh, Setting } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { Component } from 'vue'
 import { FileService, MonitorService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { DiskPartition, SystemInfo } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
-import FileBrowser from '../components/FileBrowser.vue'
+import { focusWindow, openWindow } from '../desktop/desktopStore'
 import type { DesktopState, WindowState } from '../desktop/types'
 
 const props = defineProps<{ win: WindowState; desktop: DesktopState }>()
@@ -15,8 +15,6 @@ const connectionId = computed(() => Number(props.win.payload?.connectionId || pr
 const info = ref<SystemInfo | null>(null)
 const disks = ref<DiskPartition[]>([])
 const home = ref('')
-const activePath = ref('')
-const reloadKey = ref(0)
 const loading = ref(false)
 
 interface QuickLocation {
@@ -34,9 +32,8 @@ const quickLocations = computed<QuickLocation[]>(() => [
   { label: '可选目录', path: '/opt', icon: Coin },
 ])
 
-const browserKey = computed(() => `${activePath.value}::${reloadKey.value}`)
-
 async function load() {
+  if (!connectionId.value) return
   loading.value = true
   try {
     const [sys, parts, homeDir] = await Promise.all([
@@ -47,7 +44,6 @@ async function load() {
     info.value = sys
     disks.value = parts ?? []
     home.value = homeDir || '/'
-    if (!activePath.value) activePath.value = home.value
   } catch (e) {
     ElMessage.error('读取服务器信息失败：' + (e as Error).message)
   } finally {
@@ -55,14 +51,17 @@ async function load() {
   }
 }
 
-function openPath(target: string) {
-  if (!target) return
-  activePath.value = target
-  reloadKey.value += 1
-}
-
-function refresh() {
-  reloadKey.value += 1
+function openInFiles(path: string) {
+  const existing = props.desktop.windows.find((w) => w.kind === 'files')
+  if (existing) {
+    existing.payload = { ...(existing.payload || {}), connectionId: connectionId.value, path }
+    focusWindow(props.desktop.id, existing.id)
+    return
+  }
+  openWindow(props.desktop.id, 'files', {
+    title: '文件管理',
+    payload: { connectionId: connectionId.value, path },
+  })
 }
 
 function formatKB(kb: number) {
@@ -91,281 +90,277 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="thispc" v-loading="loading">
-    <aside class="pc-side">
-      <div class="side-section">
-        <div class="side-title">快速访问</div>
-        <button
-          v-for="loc in quickLocations"
-          :key="loc.path"
-          class="side-item"
-          :class="{ active: activePath === loc.path }"
-          type="button"
-          @click="openPath(loc.path)"
-        >
-          <el-icon class="side-icon"><component :is="loc.icon" /></el-icon>
-          <span class="side-text">
-            <span class="side-label">{{ loc.label }}</span>
-            <span class="side-path">{{ loc.path }}</span>
-          </span>
-        </button>
+  <div class="page thispc" v-loading="loading">
+    <div class="page-header">
+      <div>
+        <h2 class="page-title">此电脑</h2>
+        <p class="page-subtitle">{{ info?.hostname || desktop.host }} 的磁盘、常用位置与设备信息</p>
       </div>
+      <el-button :icon="Refresh" size="small" @click="load">刷新</el-button>
+    </div>
 
-      <div class="side-section">
-        <div class="side-title">磁盘</div>
-        <button
-          v-for="disk in disks"
-          :key="disk.mount"
-          class="disk-item"
-          :class="{ active: activePath === disk.mount }"
-          type="button"
-          @click="openPath(disk.mount)"
-        >
-          <div class="disk-line">
-            <span class="disk-mount">{{ disk.mount }}</span>
-            <span class="disk-pct">{{ disk.percent.toFixed(0) }}%</span>
-          </div>
-          <div class="disk-bar">
-            <div
-              class="disk-fill"
-              :style="{ width: Math.min(disk.percent, 100) + '%', background: diskColor(disk.percent) }"
-            ></div>
-          </div>
-          <div class="disk-meta">{{ formatKB(disk.usedKb) }} / {{ formatKB(disk.totalKb) }}</div>
-        </button>
-        <div v-if="!disks.length" class="side-empty">未读取到磁盘</div>
-      </div>
-
-      <div class="side-section devices">
-        <div class="side-title">设备信息</div>
-        <div class="device-row"><span>主机名</span><strong>{{ info?.hostname || '-' }}</strong></div>
-        <div class="device-row"><span>系统</span><strong>{{ info?.os || '-' }}</strong></div>
-        <div class="device-row"><span>内核</span><strong>{{ info?.kernel || '-' }}</strong></div>
-        <div class="device-row"><span>架构</span><strong>{{ info?.arch || '-' }}</strong></div>
-        <div class="device-row"><span>运行</span><strong>{{ info ? formatUptime(info.uptimeSeconds) : '-' }}</strong></div>
-      </div>
-    </aside>
-
-    <section class="pc-main">
-      <div class="pc-toolbar">
-        <div class="pc-path">
-          <span class="path-label">当前位置</span>
-          <span class="path-value">{{ activePath || '加载中…' }}</span>
+    <div class="pc-scroll">
+      <section class="pc-section">
+        <div class="section-title">设备和驱动器</div>
+        <div class="drive-grid">
+          <button
+            v-for="disk in disks"
+            :key="disk.mount"
+            class="drive-card card"
+            type="button"
+            @click="openInFiles(disk.mount)"
+          >
+            <div class="drive-head">
+              <span class="drive-icon"><el-icon><Coin /></el-icon></span>
+              <span class="drive-name">{{ disk.mount }}</span>
+              <span class="drive-fs">{{ disk.fsType }}</span>
+            </div>
+            <div class="drive-bar">
+              <div
+                class="drive-fill"
+                :style="{ width: Math.min(disk.percent, 100) + '%', background: diskColor(disk.percent) }"
+              ></div>
+            </div>
+            <div class="drive-meta">
+              <span>已用 {{ formatKB(disk.usedKb) }} / {{ formatKB(disk.totalKb) }}</span>
+              <span>{{ disk.percent.toFixed(0) }}%</span>
+            </div>
+            <div class="drive-device">{{ disk.device }}</div>
+          </button>
+          <div v-if="!disks.length" class="empty-box">未读取到磁盘信息</div>
         </div>
-        <el-button size="small" @click="refresh">刷新</el-button>
-      </div>
-      <FileBrowser
-        v-if="activePath"
-        :key="browserKey"
-        :connection-id="connectionId"
-        :initial-path="activePath"
-      />
-      <div v-else class="placeholder" style="flex: 1">
-        <div class="big">▤</div>
-        <div>正在读取远程目录…</div>
-      </div>
-    </section>
+      </section>
+
+      <section class="pc-section">
+        <div class="section-title">常用位置</div>
+        <div class="loc-grid">
+          <button
+            v-for="loc in quickLocations"
+            :key="loc.path"
+            class="loc-card card"
+            type="button"
+            @click="openInFiles(loc.path)"
+          >
+            <span class="loc-icon"><el-icon><component :is="loc.icon" /></el-icon></span>
+            <span class="loc-text">
+              <span class="loc-label">{{ loc.label }}</span>
+              <span class="loc-path">{{ loc.path }}</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="pc-section">
+        <div class="section-title">设备信息</div>
+        <div class="info-grid">
+          <div class="info-row"><span>主机名</span><strong>{{ info?.hostname || '-' }}</strong></div>
+          <div class="info-row"><span>操作系统</span><strong>{{ info?.os || '-' }}</strong></div>
+          <div class="info-row"><span>内核版本</span><strong>{{ info?.kernel || '-' }}</strong></div>
+          <div class="info-row"><span>架构</span><strong>{{ info?.arch || '-' }}</strong></div>
+          <div class="info-row"><span>运行时间</span><strong>{{ info ? formatUptime(info.uptimeSeconds) : '-' }}</strong></div>
+          <div class="info-row">
+            <span>负载</span>
+            <strong>{{ info ? `${info.load1.toFixed(2)} / ${info.load5.toFixed(2)} / ${info.load15.toFixed(2)}` : '-' }}</strong>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .thispc {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.thispc .page-header {
+  flex-shrink: 0;
+}
+
+.pc-scroll {
   flex: 1;
   min-height: 0;
-  display: flex;
-  overflow: hidden;
-}
-
-.pc-side {
-  width: 224px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--sshgo-border);
-  background: var(--sshgo-sidebar);
   overflow-y: auto;
-  padding: 12px 10px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+  padding-right: 4px;
 }
 
-.side-section {
+.pc-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 
-.side-title {
-  font-size: 11px;
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--sshgo-text-dim);
-  padding: 0 8px 4px;
 }
 
-.side-item {
+.drive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.drive-card {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--sshgo-text);
+}
+
+.drive-card:hover,
+.loc-card:hover {
+  border-color: var(--sshgo-primary);
+}
+
+.drive-head {
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--sshgo-text);
-  cursor: pointer;
-  text-align: left;
 }
 
-.side-item:hover {
-  background: rgba(127, 127, 127, 0.12);
-}
-
-.side-item.active {
-  background: rgba(79, 140, 255, 0.16);
-  border-color: rgba(79, 140, 255, 0.35);
-}
-
-.side-icon {
-  font-size: 16px;
-  color: var(--sshgo-primary);
-  flex-shrink: 0;
-}
-
-.side-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.side-label {
-  font-size: 13px;
-}
-
-.side-path {
-  font-size: 10px;
-  color: var(--sshgo-text-dim);
-  font-family: Consolas, "Courier New", monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.disk-item {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--sshgo-text);
-  cursor: pointer;
-  text-align: left;
-}
-
-.disk-item:hover {
-  background: rgba(127, 127, 127, 0.12);
-}
-
-.disk-item.active {
-  background: rgba(79, 140, 255, 0.16);
-  border-color: rgba(79, 140, 255, 0.35);
-}
-
-.disk-line {
+.drive-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--sshgo-primary);
+  background: rgba(79, 140, 255, 0.12);
+  border: 1px solid rgba(79, 140, 255, 0.26);
 }
 
-.disk-pct {
-  color: var(--sshgo-text-dim);
-  font-weight: 400;
+.drive-name {
+  font-size: 14px;
+  font-weight: 600;
   font-family: Consolas, "Courier New", monospace;
 }
 
-.disk-bar {
-  height: 5px;
+.drive-fs {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--sshgo-text-dim);
+  border: 1px solid var(--sshgo-border);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.drive-bar {
+  height: 6px;
   border-radius: 999px;
   background: rgba(127, 127, 127, 0.18);
   overflow: hidden;
 }
 
-.disk-fill {
+.drive-fill {
   height: 100%;
   border-radius: 999px;
 }
 
-.disk-meta {
-  font-size: 10px;
+.drive-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
   color: var(--sshgo-text-dim);
   font-family: Consolas, "Courier New", monospace;
 }
 
-.side-empty {
-  font-size: 11px;
+.drive-device {
+  font-size: 10px;
   color: var(--sshgo-text-dim);
-  padding: 4px 8px;
-}
-
-.devices {
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--sshgo-border);
-}
-
-.device-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--sshgo-text-dim);
-  padding: 2px 8px;
-}
-
-.device-row strong {
-  color: var(--sshgo-text);
-  font-weight: 500;
+  font-family: Consolas, "Courier New", monospace;
+  opacity: 0.75;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pc-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 12px 14px;
+.loc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px;
 }
 
-.pc-toolbar {
+.loc-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--sshgo-text);
+}
+
+.loc-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--sshgo-accent);
+  background: rgba(245, 196, 81, 0.12);
+  border: 1px solid rgba(245, 196, 81, 0.24);
+}
+
+.loc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.loc-label {
+  font-size: 13px;
+}
+
+.loc-path {
+  font-size: 10px;
+  color: var(--sshgo-text-dim);
+  font-family: Consolas, "Courier New", monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px 14px;
+}
+
+.info-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-shrink: 0;
-}
-
-.pc-path {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--sshgo-panel);
+  border: 1px solid var(--sshgo-border);
   font-size: 12px;
 }
 
-.path-label {
+.info-row span {
   color: var(--sshgo-text-dim);
-  flex-shrink: 0;
 }
 
-.path-value {
-  font-family: Consolas, "Courier New", monospace;
+.info-row strong {
   color: var(--sshgo-text);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

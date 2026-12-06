@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Brush, FolderOpened, Grid, Monitor, Platform, Refresh, Setting } from '@element-plus/icons-vue'
 import { monitorState } from '../../store'
-import { openWindow } from '../../desktop/desktopStore'
+import { launchApp, openWindow } from '../../desktop/desktopStore'
+import { applyTheme, themeState, themes } from '../../themes'
 import { windowRegistry } from '../../desktop/registry'
 import { desktopApps } from '../../desktop/apps'
 import type { DesktopApp } from '../../desktop/apps'
@@ -21,10 +24,44 @@ function onIconOpen(app: DesktopApp) {
 const serverUpdate = computed(() => monitorState.updates[props.desktop.connectionId])
 const online = computed(() => serverUpdate.value?.online === true)
 const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : null))
+
+const menuVisible = ref(false)
+const menuX = ref(0)
+const menuY = ref(0)
+
+function onDesktopContextMenu(event: MouseEvent) {
+  const target = event.target as HTMLElement
+  if (target.closest('.window-frame, .desktop-dock, .desktop-icon, .server-badge, .desk-ctx-menu')) {
+    return
+  }
+  event.preventDefault()
+  menuX.value = Math.min(event.clientX, window.innerWidth - 200)
+  menuY.value = Math.min(event.clientY, window.innerHeight - 320)
+  menuVisible.value = true
+}
+
+function closeMenu() {
+  menuVisible.value = false
+}
+
+function runMenu(action: string) {
+  closeMenu()
+  if (action === 'terminal') launchApp(props.desktop.id, 'terminal')
+  else if (action === 'files') launchApp(props.desktop.id, 'files')
+  else if (action === 'thispc') launchApp(props.desktop.id, 'thispc')
+  else if (action === 'appcenter') launchApp(props.desktop.id, 'appcenter')
+  else if (action === 'settings') launchApp(props.desktop.id, 'settings')
+  else if (action === 'theme') {
+    const index = themes.findIndex((t) => t.key === themeState.current)
+    applyTheme(themes[(index + 1) % themes.length].key)
+  } else if (action === 'refresh') {
+    ElMessage.success('桌面已刷新')
+  }
+}
 </script>
 
 <template>
-  <div class="desktop">
+  <div class="desktop" @contextmenu="onDesktopContextMenu">
     <div class="desktop-icons">
       <DesktopIcon
         v-for="item in icons"
@@ -71,6 +108,35 @@ const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : nul
     </div>
 
     <Taskbar :desktop="desktop" />
+
+    <teleport to="body">
+      <div v-if="menuVisible" class="desk-ctx-backdrop" @click="closeMenu" @contextmenu.prevent="closeMenu"></div>
+      <div v-if="menuVisible" class="desk-ctx-menu" :style="{ left: menuX + 'px', top: menuY + 'px' }">
+        <div class="desk-ctx-head">桌面</div>
+        <button class="desk-ctx-item" type="button" @click="runMenu('terminal')">
+          <el-icon><Platform /></el-icon><span>打开终端</span>
+        </button>
+        <button class="desk-ctx-item" type="button" @click="runMenu('files')">
+          <el-icon><FolderOpened /></el-icon><span>文件管理</span>
+        </button>
+        <button class="desk-ctx-item" type="button" @click="runMenu('thispc')">
+          <el-icon><Monitor /></el-icon><span>此电脑</span>
+        </button>
+        <button class="desk-ctx-item" type="button" @click="runMenu('appcenter')">
+          <el-icon><Grid /></el-icon><span>应用中心</span>
+        </button>
+        <div class="desk-ctx-sep"></div>
+        <button class="desk-ctx-item" type="button" @click="runMenu('refresh')">
+          <el-icon><Refresh /></el-icon><span>刷新桌面</span>
+        </button>
+        <button class="desk-ctx-item" type="button" @click="runMenu('theme')">
+          <el-icon><Brush /></el-icon><span>切换主题</span>
+        </button>
+        <button class="desk-ctx-item" type="button" @click="runMenu('settings')">
+          <el-icon><Setting /></el-icon><span>打开设置</span>
+        </button>
+      </div>
+    </teleport>
   </div>
 </template>
 
@@ -164,12 +230,65 @@ html:not(.dark) .server-badge {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 64px;
+  bottom: 0;
   z-index: 2;
   pointer-events: none;
 }
 
 .desktop-windows > :deep(*) {
   pointer-events: auto;
+}
+
+.desk-ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10058;
+}
+
+.desk-ctx-menu {
+  position: fixed;
+  z-index: 10059;
+  width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--sshgo-sidebar);
+  border: 1px solid var(--sshgo-border);
+  box-shadow: var(--sshgo-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.desk-ctx-head {
+  padding: 6px 8px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sshgo-border);
+  font-size: 12px;
+  color: var(--sshgo-text-dim);
+}
+
+.desk-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sshgo-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-ctx-item:hover {
+  background: rgba(127, 127, 127, 0.14);
+}
+
+.desk-ctx-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--sshgo-border);
 }
 </style>

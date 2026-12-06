@@ -3,7 +3,6 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Close, Plus, Setting } from '@element-plus/icons-vue'
 import { themeState, themes, applyTheme } from '../../themes'
-import { monitorState } from '../../store'
 import {
   activateDesktop,
   closeDesktop,
@@ -24,11 +23,6 @@ function onPick(conn: ConnectionModel) {
 
 function onThemeChange(key: string) {
   applyTheme(key)
-}
-
-function isOnline(connectionId: number) {
-  if (!connectionId) return false
-  return monitorState.updates[connectionId]?.online === true
 }
 
 async function onClose(id: string, title: string) {
@@ -90,7 +84,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         type="button"
         @click="goHome('machines')"
       >
-        <span class="session-dot home"></span>
         <span class="session-title">sshGO 首页</span>
       </button>
       <button
@@ -101,7 +94,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         type="button"
         @click="activateDesktop(desk.id)"
       >
-        <span class="session-dot" :class="{ online: isOnline(desk.connectionId) }"></span>
         <span class="session-title">{{ desk.title }}</span>
         <span class="session-close" title="关闭桌面" @click.stop="onClose(desk.id, desk.title)">
           <el-icon><Close /></el-icon>
@@ -203,23 +195,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   background: var(--sshgo-panel);
   border-color: var(--sshgo-border);
   color: var(--sshgo-text);
-}
-
-.session-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7b8494;
-  flex-shrink: 0;
-}
-
-.session-dot.online {
-  background: #3fdd8f;
-  box-shadow: 0 0 7px rgba(63, 221, 143, 0.7);
-}
-
-.session-dot.home {
-  background: var(--sshgo-primary);
 }
 
 .session-title {

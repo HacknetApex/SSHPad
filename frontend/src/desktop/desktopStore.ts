@@ -115,7 +115,7 @@ function clampRect(rect: Rect): Rect {
   const maxH = Math.max(320, window.innerHeight - 120)
   return {
     x: Math.min(Math.max(rect.x, 8), Math.max(8, window.innerWidth - rect.w - 8)),
-    y: Math.min(Math.max(rect.y, 8), Math.max(8, window.innerHeight - rect.h - 56)),
+    y: Math.min(Math.max(rect.y, 8), Math.max(8, window.innerHeight - rect.h - 8)),
     w: Math.min(rect.w, maxW),
     h: Math.min(rect.h, maxH),
   }
