@@ -73,7 +73,6 @@ function runMenu(action: string) {
 
     <div class="server-badge">
       <div class="badge-head">
-        <span class="badge-dot" :class="{ online }"></span>
         <span class="badge-name">{{ desktop.title }}</span>
         <span class="badge-state">{{ online ? '在线' : '离线' }}</span>
       </div>
@@ -186,18 +185,6 @@ html:not(.dark) .server-badge {
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-}
-
-.badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #8b95a8;
-}
-
-.badge-dot.online {
-  background: #3fdd8f;
-  box-shadow: 0 0 8px rgba(63, 221, 143, 0.7);
 }
 
 .badge-state {
