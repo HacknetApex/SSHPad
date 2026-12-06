@@ -35,6 +35,69 @@ export interface ConnectivityResult {
 }
 
 /**
+ * PanelCommand 面板一键安装命令（仅展示，不代执行）。
+ */
+export interface PanelCommand {
+    "name": string;
+    "description": string;
+    "command": string;
+}
+
+/**
+ * ProcessInfo 进程信息。
+ */
+export interface ProcessInfo {
+    "pid": number;
+    "ppid": number;
+    "user": string;
+    "cpu": number;
+    "mem": number;
+    "rssKb": number;
+    "command": string;
+}
+
+/**
+ * ServerMetrics 服务器实时监控指标。
+ */
+export interface ServerMetrics {
+    "cpuPercent": number;
+    "memUsedKb": number;
+    "memTotalKb": number;
+    "memPercent": number;
+    "diskUsedKb": number;
+    "diskTotalKb": number;
+    "diskPercent": number;
+    "load1": number;
+    "load5": number;
+    "load15": number;
+    "uptimeSeconds": number;
+    "timestamp": number;
+}
+
+/**
+ * ServiceInfo 常见服务状态。
+ */
+export interface ServiceInfo {
+    "name": string;
+    "active": string;
+    "enabled": string;
+}
+
+/**
+ * SystemInfo 服务器系统信息。
+ */
+export interface SystemInfo {
+    "hostname": string;
+    "os": string;
+    "kernel": string;
+    "arch": string;
+    "uptimeSeconds": number;
+    "load1": number;
+    "load5": number;
+    "load15": number;
+}
+
+/**
  * TerminalData 终端输出数据事件负载。
  */
 export interface TerminalData {

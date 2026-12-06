@@ -4,6 +4,11 @@
 export type {
     Connection,
     ConnectivityResult,
+    PanelCommand,
+    ProcessInfo,
+    ServerMetrics,
+    ServiceInfo,
+    SystemInfo,
     TerminalData,
     TerminalExit
 } from "./models.js";

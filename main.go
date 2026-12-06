@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"github.com/sshgo/sshgo-desktop/internal/model"
+	"github.com/sshgo/sshgo-desktop/internal/monitor"
 	"github.com/sshgo/sshgo-desktop/internal/services"
 	"github.com/sshgo/sshgo-desktop/internal/store"
 	"github.com/sshgo/sshgo-desktop/internal/terminal"
@@ -35,6 +36,7 @@ func main() {
 		return app.Event.Emit(name, data...)
 	}
 	terminalManager := terminal.NewManager(emit)
+	collector := monitor.New(db)
 
 	app = application.New(application.Options{
 		Name:        "sshGO",
@@ -42,6 +44,7 @@ func main() {
 		Services: []application.Service{
 			application.NewService(services.NewConnectionService(db)),
 			application.NewService(services.NewTerminalService(db, terminalManager)),
+			application.NewService(services.NewMonitorService(collector)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -64,6 +67,7 @@ func main() {
 	runErr := app.Run()
 
 	terminalManager.CloseAll()
+	collector.CloseAll()
 	_ = db.Close()
 
 	if runErr != nil {
