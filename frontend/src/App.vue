@@ -1,78 +1,79 @@
 <script setup lang="ts">
-// 第一阶段：项目骨架占位页。后续阶段将在此挂载完整应用界面。
+import { onMounted, watch } from 'vue'
+import { Connection, Monitor, DataLine, FolderOpened, Setting, Moon, Sunny } from '@element-plus/icons-vue'
+import ConnectionsView from './views/ConnectionsView.vue'
+import TerminalView from './views/TerminalView.vue'
+import PanelView from './views/PanelView.vue'
+import FilesView from './views/FilesView.vue'
+import SettingsView from './views/SettingsView.vue'
+import { appState, navigate, tabs } from './store'
+
+const navItems = [
+  { key: 'connections', label: '连接管理', icon: Connection },
+  { key: 'terminal', label: '终端', icon: Monitor },
+  { key: 'panel', label: '面板', icon: DataLine },
+  { key: 'files', label: '文件管理', icon: FolderOpened },
+  { key: 'settings', label: '设置', icon: Setting },
+] as const
+
+onMounted(() => {
+  const saved = localStorage.getItem('sshgo-theme')
+  if (saved === 'light') appState.dark = false
+  applyTheme()
+})
+
+watch(
+  () => appState.dark,
+  () => {
+    applyTheme()
+    localStorage.setItem('sshgo-theme', appState.dark ? 'dark' : 'light')
+  }
+)
+
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', appState.dark)
+}
 </script>
 
 <template>
-  <main class="splash">
-    <div class="logo">
-      <span class="ssh">ssh</span><span class="go">GO</span>
-    </div>
-    <p class="tagline">免费开源的 Windows SSH 管理与运维面板</p>
-    <div class="version">项目骨架已就绪</div>
-  </main>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"><span class="ssh">ssh</span><span class="go">GO</span></div>
+      </div>
+      <nav class="nav">
+        <button
+          v-for="item in navItems"
+          :key="item.key"
+          class="nav-item"
+          :class="{ active: appState.view === item.key }"
+          @click="navigate(item.key)"
+        >
+          <el-icon><component :is="item.icon" /></el-icon>
+          <span>{{ item.label }}</span>
+          <span v-if="item.key === 'terminal' && tabs.length" class="tag" style="margin-left: auto">
+            {{ tabs.length }}
+          </span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span style="display: flex; align-items: center; gap: 6px">
+            <el-icon><component :is="appState.dark ? Moon : Sunny" /></el-icon>
+            暗色模式
+          </span>
+          <el-switch v-model="appState.dark" size="small" />
+        </div>
+        <div style="opacity: 0.7">sshGO · 免费开源</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <ConnectionsView v-show="appState.view === 'connections'" />
+      <TerminalView v-show="appState.view === 'terminal'" />
+      <PanelView v-show="appState.view === 'panel'" />
+      <FilesView v-show="appState.view === 'files'" />
+      <SettingsView v-show="appState.view === 'settings'" />
+    </main>
+  </div>
 </template>
-
-<style>
-:root {
-  color-scheme: dark;
-  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html,
-body,
-#app {
-  height: 100%;
-  width: 100%;
-}
-
-body {
-  background: radial-gradient(circle at 30% 20%, #1b2333 0%, #11141c 55%, #0b0d13 100%);
-  color: #e6eaf2;
-  overflow: hidden;
-}
-
-.splash {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  user-select: none;
-}
-
-.logo {
-  font-size: 64px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  line-height: 1;
-}
-
-.logo .ssh {
-  color: #e6eaf2;
-}
-
-.logo .go {
-  background: linear-gradient(135deg, #4f8cff, #22d3ee);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.tagline {
-  font-size: 15px;
-  color: #8b95a8;
-}
-
-.version {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #4f5a70;
-}
-</style>

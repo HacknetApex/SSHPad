@@ -4,6 +4,11 @@ import (
 	"embed"
 	"log"
 
+	"github.com/sshgo/sshgo-desktop/internal/model"
+	"github.com/sshgo/sshgo-desktop/internal/services"
+	"github.com/sshgo/sshgo-desktop/internal/store"
+	"github.com/sshgo/sshgo-desktop/internal/terminal"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -13,9 +18,31 @@ import (
 var assets embed.FS
 
 func main() {
-	app := application.New(application.Options{
+	// 注册终端相关自定义事件，便于生成强类型的前端绑定。
+	application.RegisterEvent[model.TerminalData]("terminal:data")
+	application.RegisterEvent[model.TerminalExit]("terminal:exit")
+
+	db, err := store.New()
+	if err != nil {
+		log.Fatalf("初始化本地数据库失败: %v", err)
+	}
+
+	var app *application.App
+	emit := func(name string, data ...any) bool {
+		if app == nil {
+			return false
+		}
+		return app.Event.Emit(name, data...)
+	}
+	terminalManager := terminal.NewManager(emit)
+
+	app = application.New(application.Options{
 		Name:        "sshGO",
 		Description: "sshGO - 免费开源的 Windows SSH 管理与运维面板",
+		Services: []application.Service{
+			application.NewService(services.NewConnectionService(db)),
+			application.NewService(services.NewTerminalService(db, terminalManager)),
+		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -34,7 +61,12 @@ func main() {
 		URL:              "/",
 	})
 
-	if err := app.Run(); err != nil {
-		log.Fatal(err)
+	runErr := app.Run()
+
+	terminalManager.CloseAll()
+	_ = db.Close()
+
+	if runErr != nil {
+		log.Fatal(runErr)
 	}
 }
