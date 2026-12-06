@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Delete,
   Document,
+  DocumentAdd,
   Download,
   EditPen,
   Folder,
@@ -15,6 +16,7 @@ import {
 } from '@element-plus/icons-vue'
 import { FileService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { FileEntry } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import { activeDesktop, openWindow } from '../desktop/desktopStore'
 
 const props = defineProps<{ connectionId: number; initialPath?: string }>()
 
@@ -34,6 +36,78 @@ const menuX = ref(0)
 const menuY = ref(0)
 const menuTarget = ref<FileEntry | null>(null)
 
+const blankMenuVisible = ref(false)
+const blankMenuX = ref(0)
+const blankMenuY = ref(0)
+const newDocVisible = ref(false)
+const newDocName = ref('')
+
+function onBlankContextMenu(event: MouseEvent) {
+  const target = event.target as HTMLElement
+  if (target.closest('.el-table__row') || target.closest('.toolbar')) return
+  event.preventDefault()
+  closeMenu()
+  blankMenuX.value = Math.min(event.clientX, window.innerWidth - 200)
+  blankMenuY.value = Math.min(event.clientY, window.innerHeight - 200)
+  blankMenuVisible.value = true
+}
+
+function closeBlankMenu() {
+  blankMenuVisible.value = false
+}
+
+function joinPath(dir: string, name: string) {
+  const base = dir.replace(/\/+$/, '')
+  return base ? `${base}/${name}` : `/${name}`
+}
+
+function openEditor(path: string, name: string) {
+  const desk = activeDesktop()
+  if (!desk) {
+    ElMessage.warning('请先打开服务器桌面')
+    return
+  }
+  openWindow(desk.id, 'editor', {
+    title: `文本编辑器 - ${name}`,
+    payload: { connectionId: props.connectionId, path, name },
+  })
+}
+
+function openNewDoc() {
+  blankMenuVisible.value = false
+  newDocName.value = ''
+  newDocVisible.value = true
+}
+
+async function submitNewDoc() {
+  const name = newDocName.value.trim()
+  if (!name) {
+    ElMessage.warning('请输入文档名称')
+    return
+  }
+  if (name.includes('/')) {
+    ElMessage.warning('文档名称不能包含斜杠')
+    return
+  }
+  const target = joinPath(currentPath.value, name)
+  try {
+    await FileService.WriteFileText(props.connectionId, target, '')
+    newDocVisible.value = false
+    openEditor(target, name)
+    await navigatePath(currentPath.value)
+  } catch (e) {
+    ElMessage.error('新建文档失败：' + (e as Error).message)
+  }
+}
+
+function blankMenuAction(action: 'newdoc' | 'newfolder' | 'upload' | 'refresh') {
+  blankMenuVisible.value = false
+  if (action === 'newdoc') openNewDoc()
+  else if (action === 'newfolder') openMkdir()
+  else if (action === 'upload') upload()
+  else navigatePath(currentPath.value)
+}
+
 function openContextMenu(row: FileEntry, _column: unknown, event: Event) {
   event.preventDefault()
   const mouse = event as MouseEvent
@@ -47,12 +121,16 @@ function closeMenu() {
   menuVisible.value = false
 }
 
-async function runMenu(action: 'open' | 'download' | 'rename' | 'delete' | 'copy') {
+async function runMenu(action: 'open' | 'edit' | 'download' | 'rename' | 'delete' | 'copy') {
   const row = menuTarget.value
   closeMenu()
   if (!row) return
   if (action === 'open') {
     if (row.isDir) openEntry(row)
+    return
+  }
+  if (action === 'edit') {
+    openEditor(row.path, row.name)
     return
   }
   if (action === 'download') {
@@ -126,6 +204,12 @@ function openEntry(entry: FileEntry) {
 
 function onRowDblClick(row: FileEntry) {
   if (row.isDir) openEntry(row)
+  else openEditor(row.path, row.name)
+}
+
+function onEntryDblClick(row: FileEntry) {
+  if (row.isDir) openEntry(row)
+  else openEditor(row.path, row.name)
 }
 
 async function upload() {
@@ -237,7 +321,7 @@ onMounted(loadInitial)
 </script>
 
 <template>
-  <div class="file-browser">
+  <div class="file-browser" @contextmenu="onBlankContextMenu">
     <div class="toolbar">
       <div class="breadcrumb">
         <span v-for="(seg, i) in segments" :key="seg.path" class="crumb" @click="navigatePath(seg.path)">
@@ -264,7 +348,7 @@ onMounted(loadInitial)
     >
       <el-table-column label="名称" min-width="260">
         <template #default="{ row }">
-          <span class="entry-name" @dblclick.stop="openEntry(row)">
+          <span class="entry-name" @dblclick.stop="onEntryDblClick(row)">
             <el-icon :color="row.isDir ? '#f5c451' : '#8b95a8'">
               <Folder v-if="row.isDir" />
               <Document v-else />
@@ -288,6 +372,10 @@ onMounted(loadInitial)
           <el-icon><Folder /></el-icon>
           <span>打开</span>
         </button>
+        <button v-if="menuTarget && !menuTarget.isDir" class="ctx-item" type="button" @click="runMenu('edit')">
+          <el-icon><EditPen /></el-icon>
+          <span>编辑</span>
+        </button>
         <button v-if="menuTarget && !menuTarget.isDir" class="ctx-item" type="button" @click="runMenu('download')">
           <el-icon><Download /></el-icon>
           <span>下载</span>
@@ -308,6 +396,35 @@ onMounted(loadInitial)
       </div>
     </teleport>
 
+    <teleport to="body">
+      <div
+        v-if="blankMenuVisible"
+        class="ctx-backdrop"
+        @click="closeBlankMenu"
+        @contextmenu.prevent="closeBlankMenu"
+      ></div>
+      <div v-if="blankMenuVisible" class="ctx-menu" :style="{ left: blankMenuX + 'px', top: blankMenuY + 'px' }">
+        <div class="ctx-title" :title="currentPath">{{ currentPath || '/' }}</div>
+        <button class="ctx-item" type="button" @click="blankMenuAction('newdoc')">
+          <el-icon><DocumentAdd /></el-icon>
+          <span>新建文档</span>
+        </button>
+        <button class="ctx-item" type="button" @click="blankMenuAction('newfolder')">
+          <el-icon><FolderAdd /></el-icon>
+          <span>新建文件夹</span>
+        </button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" type="button" @click="blankMenuAction('upload')">
+          <el-icon><Upload /></el-icon>
+          <span>上传文件</span>
+        </button>
+        <button class="ctx-item" type="button" @click="blankMenuAction('refresh')">
+          <el-icon><Refresh /></el-icon>
+          <span>刷新</span>
+        </button>
+      </div>
+    </teleport>
+
     <el-dialog v-model="mkdirVisible" title="新建文件夹" width="420px">
       <el-input v-model="mkdirName" placeholder="文件夹名称" @keyup.enter="submitMkdir" />
       <template #footer>
@@ -321,6 +438,14 @@ onMounted(loadInitial)
       <template #footer>
         <el-button @click="renameVisible = false">取消</el-button>
         <el-button type="primary" @click="submitRename">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="newDocVisible" title="新建文档" width="420px">
+      <el-input v-model="newDocName" placeholder="例如 index.html、notes.txt" @keyup.enter="submitNewDoc" />
+      <template #footer>
+        <el-button @click="newDocVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitNewDoc">创建并编辑</el-button>
       </template>
     </el-dialog>
   </div>

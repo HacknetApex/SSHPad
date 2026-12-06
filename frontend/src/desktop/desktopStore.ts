@@ -42,6 +42,7 @@ const defaults: Record<WindowKind, { title: string; w: number; h: number }> = {
   website: { title: '网站搭建', w: 1000, h: 660 },
   docker: { title: 'Docker', w: 1020, h: 680 },
   appcenter: { title: '应用中心', w: 1000, h: 680 },
+  editor: { title: '文本编辑器', w: 760, h: 540 },
   licenses: { title: '授权应用', w: 900, h: 600 },
   database: { title: '数据库', w: 1000, h: 660 },
   utils: { title: '实用工具', w: 920, h: 620 },

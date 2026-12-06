@@ -15,6 +15,7 @@ export const windowRegistry: Partial<Record<WindowKind, Component>> = {
   website: defineAsyncComponent(() => import('../windows/WebsiteWindow.vue')),
   docker: defineAsyncComponent(() => import('../windows/DockerWindow.vue')),
   appcenter: defineAsyncComponent(() => import('../windows/AppCenterWindow.vue')),
+  editor: defineAsyncComponent(() => import('../windows/EditorWindow.vue')),
   licenses: defineAsyncComponent(() => import('../windows/LicensesWindow.vue')),
   database: defineAsyncComponent(() => import('../windows/DatabaseWindow.vue')),
   utils: defineAsyncComponent(() => import('../windows/UtilsWindow.vue')),

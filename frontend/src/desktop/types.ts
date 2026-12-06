@@ -10,6 +10,7 @@ export type WindowKind =
   | 'website'
   | 'docker'
   | 'appcenter'
+  | 'editor'
   | 'licenses'
   | 'database'
   | 'utils'

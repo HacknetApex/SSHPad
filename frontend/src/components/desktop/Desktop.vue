@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Brush, FolderOpened, Grid, Monitor, Platform, Refresh, Setting } from '@element-plus/icons-vue'
+import { Brush, Grid, Monitor, Platform, Refresh, Setting } from '@element-plus/icons-vue'
 import { monitorState } from '../../store'
 import { launchApp, openWindow } from '../../desktop/desktopStore'
 import { applyTheme, themeState, themes } from '../../themes'
@@ -47,7 +47,6 @@ function closeMenu() {
 function runMenu(action: string) {
   closeMenu()
   if (action === 'terminal') launchApp(props.desktop.id, 'terminal')
-  else if (action === 'files') launchApp(props.desktop.id, 'files')
   else if (action === 'thispc') launchApp(props.desktop.id, 'thispc')
   else if (action === 'appcenter') launchApp(props.desktop.id, 'appcenter')
   else if (action === 'settings') launchApp(props.desktop.id, 'settings')
@@ -115,9 +114,6 @@ function runMenu(action: string) {
         <div class="desk-ctx-head">桌面</div>
         <button class="desk-ctx-item" type="button" @click="runMenu('terminal')">
           <el-icon><Platform /></el-icon><span>打开终端</span>
-        </button>
-        <button class="desk-ctx-item" type="button" @click="runMenu('files')">
-          <el-icon><FolderOpened /></el-icon><span>文件管理</span>
         </button>
         <button class="desk-ctx-item" type="button" @click="runMenu('thispc')">
           <el-icon><Monitor /></el-icon><span>此电脑</span>

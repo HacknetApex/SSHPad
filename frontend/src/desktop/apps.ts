@@ -4,7 +4,6 @@ import {
   Coin,
   DataLine,
   Delete,
-  FolderOpened,
   Grid,
   Key,
   Monitor,
@@ -32,7 +31,6 @@ export const desktopApps: DesktopApp[] = [
   { key: 'website', label: '网站搭建', icon: Promotion, ready: true },
   { key: 'recycle', label: '回收站', icon: Delete, ready: true },
   { key: 'licenses', label: '授权应用', icon: Key, ready: true },
-  { key: 'files', label: '文件', icon: FolderOpened, ready: true },
   { key: 'database', label: '数据库', icon: Coin, ready: true },
   { key: 'settings', label: '设置', icon: Setting, ready: true },
   { key: 'utils', label: '实用工具', icon: Tools, ready: true },
@@ -49,7 +47,7 @@ export const extraApps: DesktopApp[] = [
 /** Dock 上的固定快捷启动项。 */
 export const dockApps: DesktopApp[] = [
   desktopApps.find((a) => a.key === 'terminal')!,
-  desktopApps.find((a) => a.key === 'files')!,
+  desktopApps.find((a) => a.key === 'thispc')!,
   extraApps.find((a) => a.key === 'monitor')!,
   extraApps.find((a) => a.key === 'docker')!,
   desktopApps.find((a) => a.key === 'settings')!,
