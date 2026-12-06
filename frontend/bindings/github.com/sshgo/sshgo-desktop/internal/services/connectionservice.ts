@@ -15,10 +15,31 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as model$0 from "../model/models.js";
 
 /**
+ * BatchAdd 批量添加连接，逐个做连通性检测并返回结果。
+ */
+export function BatchAdd(items: model$0.BatchAddItem[] | null): $CancellablePromise<model$0.BatchAddResult[] | null> {
+    return $Call.ByID(2782984861, items);
+}
+
+/**
  * DeleteConnection 删除连接。
  */
 export function DeleteConnection(id: number): $CancellablePromise<void> {
     return $Call.ByID(3698894529, id);
+}
+
+/**
+ * ExportConnections 将全部连接（含凭据）导出为 JSON 文件。
+ */
+export function ExportConnections(path: string): $CancellablePromise<number> {
+    return $Call.ByID(640260449, path);
+}
+
+/**
+ * ImportConnections 从 JSON 文件导入连接。
+ */
+export function ImportConnections(path: string): $CancellablePromise<number> {
+    return $Call.ByID(1478308540, path);
 }
 
 /**

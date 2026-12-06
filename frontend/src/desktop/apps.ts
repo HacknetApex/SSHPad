@@ -27,15 +27,15 @@ export interface DesktopApp {
 /** 桌面图标，按 GMSSH 桌面顺序排列。 */
 export const desktopApps: DesktopApp[] = [
   { key: 'thispc', label: '此电脑', icon: Monitor, ready: true },
-  { key: 'appcenter', label: '应用中心', icon: Grid, ready: false },
+  { key: 'appcenter', label: '应用中心', icon: Grid, ready: true },
   { key: 'terminal', label: '终端', icon: Platform, ready: true },
   { key: 'website', label: '网站搭建', icon: Promotion, ready: true },
   { key: 'recycle', label: '回收站', icon: Delete, ready: true },
-  { key: 'licenses', label: '授权应用', icon: Key, ready: false },
+  { key: 'licenses', label: '授权应用', icon: Key, ready: true },
   { key: 'files', label: '文件', icon: FolderOpened, ready: true },
   { key: 'database', label: '数据库', icon: Coin, ready: true },
   { key: 'settings', label: '设置', icon: Setting, ready: true },
-  { key: 'utils', label: '实用工具', icon: Tools, ready: false },
+  { key: 'utils', label: '实用工具', icon: Tools, ready: true },
   { key: 'taskmanager', label: '任务管理器', icon: DataLine, ready: true },
 ]
 

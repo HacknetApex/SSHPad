@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as model$0 from "../model/models.js";
 
 /**
+ * Execute 在远端执行任意命令，供批量执行与命令中心使用。
+ */
+export function Execute(connectionID: number, command: string): $CancellablePromise<model$0.CommandResult> {
+    return $Call.ByID(1381690728, connectionID, command);
+}
+
+/**
  * ListQuickCommands 返回预置快捷命令列表。
  */
 export function ListQuickCommands(): $CancellablePromise<model$0.QuickCommand[] | null> {

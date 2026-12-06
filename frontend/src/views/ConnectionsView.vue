@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { Dialogs } from '@wailsio/runtime'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, VideoPlay, Edit, Delete, Link, Upload } from '@element-plus/icons-vue'
-import { ConnectionService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
-import type { Connection, ServerMetrics } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import { CommandService, ConnectionService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
+import type {
+  BatchAddItem,
+  BatchAddResult,
+  Connection,
+  ServerMetrics,
+} from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import { connections, monitorState } from '../store'
 import { startConnect } from '../desktop/connectFlow'
 
@@ -190,8 +196,160 @@ function formatSpeed(bps: number): string {
   return bps + ' B/s'
 }
 
-function notReady(name: string) {
-  ElMessage.info(`${name}功能将在后续版本提供`)
+interface BatchExecRow {
+  name: string
+  host: string
+  output: string
+  exitCode: number
+  error: string
+}
+
+const batchAddVisible = ref(false)
+const batchText = ref('')
+const batchAdding = ref(false)
+const batchAddResults = ref<BatchAddResult[]>([])
+
+const ioVisible = ref(false)
+const ioBusy = ref(false)
+
+const batchExecVisible = ref(false)
+const batchSelected = ref<number[]>([])
+const batchCommand = ref('')
+const batchRunning = ref(false)
+const batchResults = ref<BatchExecRow[]>([])
+
+function openBatchAdd() {
+  batchAddResults.value = []
+  batchAddVisible.value = true
+}
+
+function parseBatchLines(): BatchAddItem[] {
+  return batchText.value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => {
+      const parts = line.split(',').map((part) => part.trim())
+      if (parts.length >= 5) {
+        return {
+          name: parts[0],
+          host: parts[1],
+          port: Number(parts[2]) || 22,
+          username: parts[3] || 'root',
+          password: parts[4] || '',
+          authType: 'password',
+        }
+      }
+      return {
+        name: parts[0] || '',
+        host: parts[1] || '',
+        port: 22,
+        username: parts[2] || 'root',
+        password: parts[3] || '',
+        authType: 'password',
+      }
+    })
+}
+
+async function submitBatchAdd() {
+  const items = parseBatchLines()
+  if (!items.length) {
+    ElMessage.warning('请按 名称,主机,端口,用户,密码 的格式逐行填写')
+    return
+  }
+  batchAdding.value = true
+  batchAddResults.value = []
+  try {
+    batchAddResults.value = (await ConnectionService.BatchAdd(items)) ?? []
+    const ok = batchAddResults.value.filter((r) => r.ok).length
+    ElMessage.success(`批量添加完成：成功 ${ok} 台，失败 ${batchAddResults.value.length - ok} 台`)
+    await load()
+  } catch (e) {
+    ElMessage.error('批量添加失败：' + (e as Error).message)
+  } finally {
+    batchAdding.value = false
+  }
+}
+
+async function exportConnections() {
+  try {
+    const picked = await Dialogs.SaveFile({
+      Title: '导出连接',
+      Filename: 'sshgo-connections.json',
+    })
+    const target = Array.isArray(picked) ? picked[0] : picked
+    if (!target) return
+    ioBusy.value = true
+    const count = await ConnectionService.ExportConnections(target)
+    ElMessage.success(`已导出 ${count} 个连接`)
+  } catch (e) {
+    ElMessage.error('导出失败：' + (e as Error).message)
+  } finally {
+    ioBusy.value = false
+  }
+}
+
+async function importConnections() {
+  try {
+    const picked = await Dialogs.OpenFile({
+      Title: '选择连接导入文件',
+      CanChooseFiles: true,
+      CanChooseDirectories: false,
+    })
+    const target = Array.isArray(picked) ? picked[0] : picked
+    if (!target) return
+    ioBusy.value = true
+    const count = await ConnectionService.ImportConnections(target)
+    ElMessage.success(`已导入 ${count} 个连接`)
+    ioVisible.value = false
+    await load()
+  } catch (e) {
+    ElMessage.error('导入失败：' + (e as Error).message)
+  } finally {
+    ioBusy.value = false
+  }
+}
+
+function openBatchExec() {
+  batchResults.value = []
+  batchSelected.value = []
+  batchExecVisible.value = true
+}
+
+async function runBatchExec() {
+  if (!batchSelected.value.length) {
+    ElMessage.warning('请至少选择一台机器')
+    return
+  }
+  if (!batchCommand.value.trim()) {
+    ElMessage.warning('请输入要执行的命令')
+    return
+  }
+  batchRunning.value = true
+  batchResults.value = []
+  for (const id of batchSelected.value) {
+    const conn = connections.find((c) => c.id === id)
+    try {
+      const result = await CommandService.Execute(id, batchCommand.value)
+      batchResults.value.push({
+        name: conn?.name || String(id),
+        host: conn?.host || '',
+        output: result.output,
+        exitCode: result.exitCode,
+        error: '',
+      })
+    } catch (e) {
+      batchResults.value.push({
+        name: conn?.name || String(id),
+        host: conn?.host || '',
+        output: '',
+        exitCode: -1,
+        error: (e as Error).message,
+      })
+    }
+  }
+  batchRunning.value = false
+  ElMessage.success('批量执行完成')
 }
 
 function barColor(value: number): string {
@@ -212,9 +370,9 @@ onMounted(load)
       </div>
       <div class="conn-toolbar">
         <el-button :icon="Plus" @click="openCreate">添加机器</el-button>
-        <el-button :icon="Plus" @click="notReady('批量添加机器')">批量添加</el-button>
-        <el-button :icon="Upload" @click="notReady('导入导出')">导入导出</el-button>
-        <el-button :icon="VideoPlay" @click="notReady('批量执行命令')">批量执行</el-button>
+        <el-button :icon="Plus" @click="openBatchAdd">批量添加</el-button>
+        <el-button :icon="Upload" @click="ioVisible = true">导入导出</el-button>
+        <el-button :icon="VideoPlay" @click="openBatchExec">批量执行</el-button>
         <el-input v-model="query" placeholder="搜索名称 / 主机 / 用户" clearable style="width: 220px">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
@@ -378,6 +536,76 @@ onMounted(load)
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="batchAddVisible" title="批量添加机器" width="640px">
+      <p class="dialog-tip">
+        每行一台，格式：名称,主机,端口,用户,密码（端口可省略，默认 22；添加时会逐台检测连通性）
+      </p>
+      <el-input
+        v-model="batchText"
+        type="textarea"
+        :rows="7"
+        placeholder="生产服务器,192.168.1.10,22,root,密码&#10;测试机,192.168.1.11,root,密码"
+      />
+      <div v-if="batchAddResults.length" class="result-list">
+        <div
+          v-for="(r, i) in batchAddResults"
+          :key="i"
+          class="result-row"
+          :class="{ ok: r.ok }"
+        >
+          <span class="result-name">{{ r.name }}（{{ r.host }}）</span>
+          <span class="result-msg">{{ r.message }}</span>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="batchAddVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="batchAdding" @click="submitBatchAdd">开始添加</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="ioVisible" title="导入导出连接" width="480px">
+      <p class="dialog-tip">
+        导出文件包含连接凭据，请妥善保管。导入时会写入本地加密存储，不会立即连接服务器。
+      </p>
+      <div class="io-actions">
+        <el-button type="primary" :icon="Upload" :loading="ioBusy" @click="exportConnections">
+          导出到文件
+        </el-button>
+        <el-button :loading="ioBusy" @click="importConnections">从文件导入</el-button>
+      </div>
+      <template #footer>
+        <el-button @click="ioVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="batchExecVisible" title="批量执行命令" width="760px">
+      <p class="dialog-tip">选择机器并输入命令，命令将在每台远端服务器上依次执行。</p>
+      <el-checkbox-group v-model="batchSelected" class="exec-select">
+        <el-checkbox v-for="c in connections" :key="c.id" :value="c.id">
+          {{ c.name }}（{{ c.username }}@{{ c.host }}）
+        </el-checkbox>
+      </el-checkbox-group>
+      <el-input
+        v-model="batchCommand"
+        type="textarea"
+        :rows="3"
+        placeholder="例如：uname -a && uptime"
+        style="margin-top: 10px"
+      />
+      <div v-if="batchResults.length" class="exec-results">
+        <div v-for="(r, i) in batchResults" :key="i" class="exec-block">
+          <div class="exec-head" :class="{ failed: r.exitCode !== 0 || r.error }">
+            {{ r.name }}（{{ r.host }}）· 退出码 {{ r.exitCode }}
+          </div>
+          <pre class="exec-output">{{ r.error || r.output || '（无输出）' }}</pre>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="batchExecVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="batchRunning" @click="runBatchExec">执行</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -482,5 +710,102 @@ onMounted(load)
 .offline-line {
   font-size: 12px;
   color: var(--sshgo-text-dim);
+}
+
+.dialog-tip {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--sshgo-text-dim);
+}
+
+.result-list {
+  margin-top: 10px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--sshgo-border);
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 12px;
+  color: #ff6b6b;
+}
+
+.result-row.ok {
+  color: #3fdd8f;
+}
+
+.result-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-msg {
+  flex-shrink: 0;
+  color: var(--sshgo-text-dim);
+}
+
+.io-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.exec-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--sshgo-border);
+  border-radius: 9px;
+}
+
+.exec-results {
+  margin-top: 12px;
+  max-height: 300px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exec-block {
+  border: 1px solid var(--sshgo-border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.exec-head {
+  padding: 6px 10px;
+  font-size: 12px;
+  background: var(--sshgo-panel-soft);
+  color: #3fdd8f;
+}
+
+.exec-head.failed {
+  color: #ff6b6b;
+}
+
+.exec-output {
+  margin: 0;
+  padding: 10px 12px;
+  background: #0b0e14;
+  color: #c3cad6;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+  max-height: 160px;
+  overflow: auto;
 }
 </style>

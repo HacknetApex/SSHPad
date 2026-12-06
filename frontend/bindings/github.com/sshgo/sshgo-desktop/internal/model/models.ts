@@ -11,6 +11,37 @@ export interface AppInfo {
 }
 
 /**
+ * AuthItem 授权应用检测项。
+ */
+export interface AuthItem {
+    "label": string;
+    "value": string;
+    "ok": boolean;
+}
+
+/**
+ * BatchAddItem 批量添加机器的输入项。
+ */
+export interface BatchAddItem {
+    "name": string;
+    "host": string;
+    "port": number;
+    "username": string;
+    "password": string;
+    "authType": string;
+}
+
+/**
+ * BatchAddResult 批量添加结果。
+ */
+export interface BatchAddResult {
+    "name": string;
+    "host": string;
+    "ok": boolean;
+    "message": string;
+}
+
+/**
  * CommandResult 快捷命令执行结果。
  */
 export interface CommandResult {
@@ -135,6 +166,21 @@ export interface ImageInfo {
     "tag": string;
     "size": string;
     "created": string;
+}
+
+/**
+ * ManagedApp 应用中心中的可管理应用。
+ */
+export interface ManagedApp {
+    "key": string;
+    "name": string;
+    "category": string;
+    "description": string;
+    "installed": boolean;
+    "version": string;
+    "canUninstall": boolean;
+    "panel": boolean;
+    "privilege": PrivilegeInfo;
 }
 
 /**

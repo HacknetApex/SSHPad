@@ -3,6 +3,9 @@
 
 export type {
     AppInfo,
+    AuthItem,
+    BatchAddItem,
+    BatchAddResult,
     CommandResult,
     ComposeProject,
     ComposeSpec,
@@ -14,6 +17,7 @@ export type {
     DockerInfo,
     FileEntry,
     ImageInfo,
+    ManagedApp,
     MonitorUpdate,
     NetworkInfo,
     PanelCommand,

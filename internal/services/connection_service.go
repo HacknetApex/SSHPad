@@ -3,7 +3,9 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/sshgo/sshgo-desktop/internal/model"
@@ -79,6 +81,115 @@ func (s *ConnectionService) UpdateConnection(c model.Connection) error {
 // DeleteConnection 删除连接。
 func (s *ConnectionService) DeleteConnection(id int64) error {
 	return s.store.Delete(s.context(), id)
+}
+
+// BatchAdd 批量添加连接，逐个做连通性检测并返回结果。
+func (s *ConnectionService) BatchAdd(items []model.BatchAddItem) ([]model.BatchAddResult, error) {
+	results := make([]model.BatchAddResult, 0, len(items))
+	for _, item := range items {
+		conn := model.Connection{
+			Name:     strings.TrimSpace(item.Name),
+			Host:     strings.TrimSpace(item.Host),
+			Port:     item.Port,
+			Username: strings.TrimSpace(item.Username),
+			AuthType: item.AuthType,
+			Password: item.Password,
+		}
+		if conn.Port == 0 {
+			conn.Port = 22
+		}
+		if conn.AuthType == "" {
+			conn.AuthType = "password"
+		}
+		if conn.Name == "" {
+			conn.Name = conn.Host
+		}
+		result := model.BatchAddResult{Name: conn.Name, Host: conn.Host}
+		if err := validate(conn); err != nil {
+			result.Message = err.Error()
+			results = append(results, result)
+			continue
+		}
+		if _, err := s.SaveConnection(conn); err != nil {
+			result.Message = err.Error()
+			results = append(results, result)
+			continue
+		}
+		result.OK = true
+		result.Message = "已添加"
+		results = append(results, result)
+	}
+	return results, nil
+}
+
+type connectionExportFile struct {
+	Version     int                `json:"version"`
+	ExportedAt  string             `json:"exportedAt"`
+	Connections []model.Connection `json:"connections"`
+}
+
+// ExportConnections 将全部连接（含凭据）导出为 JSON 文件。
+func (s *ConnectionService) ExportConnections(path string) (int, error) {
+	list, err := s.store.List(s.context())
+	if err != nil {
+		return 0, err
+	}
+	full := make([]model.Connection, 0, len(list))
+	for _, item := range list {
+		conn, err := s.store.GetWithSecrets(s.context(), item.ID)
+		if err != nil {
+			return 0, err
+		}
+		conn.ID = 0
+		full = append(full, conn)
+	}
+	data, err := json.MarshalIndent(connectionExportFile{
+		Version:     1,
+		ExportedAt:  "sshGO",
+		Connections: full,
+	}, "", "  ")
+	if err != nil {
+		return 0, err
+	}
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		return 0, fmt.Errorf("写入导出文件失败：%w", err)
+	}
+	return len(full), nil
+}
+
+// ImportConnections 从 JSON 文件导入连接。
+func (s *ConnectionService) ImportConnections(path string) (int, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0, fmt.Errorf("读取导入文件失败：%w", err)
+	}
+	var wrapper connectionExportFile
+	if err := json.Unmarshal(data, &wrapper); err != nil || len(wrapper.Connections) == 0 {
+		if err := json.Unmarshal(data, &wrapper.Connections); err != nil {
+			return 0, fmt.Errorf("导入文件格式不正确：%w", err)
+		}
+	}
+	count := 0
+	for _, conn := range wrapper.Connections {
+		conn.ID = 0
+		if conn.Port == 0 {
+			conn.Port = 22
+		}
+		if conn.AuthType == "" {
+			conn.AuthType = "password"
+		}
+		if conn.Name == "" {
+			conn.Name = conn.Host
+		}
+		if err := validate(conn); err != nil {
+			continue
+		}
+		if _, err := s.store.Save(s.context(), conn); err != nil {
+			continue
+		}
+		count++
+	}
+	return count, nil
 }
 
 func validate(c model.Connection) error {
