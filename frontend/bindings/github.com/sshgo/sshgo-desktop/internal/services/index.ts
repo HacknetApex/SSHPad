@@ -6,10 +6,12 @@ import * as ConnectionService from "./connectionservice.js";
 import * as FileService from "./fileservice.js";
 import * as MonitorService from "./monitorservice.js";
 import * as TerminalService from "./terminalservice.js";
+import * as UpdateService from "./updateservice.js";
 export {
     CommandService,
     ConnectionService,
     FileService,
     MonitorService,
-    TerminalService
+    TerminalService,
+    UpdateService
 };

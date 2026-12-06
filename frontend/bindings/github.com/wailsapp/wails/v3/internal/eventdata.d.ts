@@ -14,6 +14,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "terminal:data": model$0.TerminalData;
             "terminal:exit": model$0.TerminalExit;
+            "update:available": model$0.UpdateInfo;
         }
     }
 }

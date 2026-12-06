@@ -18,3 +18,8 @@ export const TerminalData = "terminal:data";
  */
 export const TerminalExit = "terminal:exit";
 
+/**
+ * Name of the custom event "update:available".
+ */
+export const UpdateAvailable = "update:available";
+

@@ -10,6 +10,16 @@
   --sshgo-accent: #22d3ee;
 }
 
+html:not(.dark) {
+  --sshgo-bg: #f3f5f9;
+  --sshgo-sidebar: #ffffff;
+  --sshgo-panel: #ffffff;
+  --sshgo-panel-soft: #f1f3f7;
+  --sshgo-border: #e2e6ee;
+  --sshgo-text: #1d2330;
+  --sshgo-text-dim: #6b7484;
+}
+
 * {
   box-sizing: border-box;
 }

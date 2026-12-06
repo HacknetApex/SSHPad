@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"log"
+	"time"
 
 	"github.com/sshgo/sshgo-desktop/internal/model"
 	"github.com/sshgo/sshgo-desktop/internal/monitor"
@@ -10,6 +11,8 @@ import (
 	"github.com/sshgo/sshgo-desktop/internal/services"
 	"github.com/sshgo/sshgo-desktop/internal/store"
 	"github.com/sshgo/sshgo-desktop/internal/terminal"
+	"github.com/sshgo/sshgo-desktop/internal/update"
+	"github.com/sshgo/sshgo-desktop/internal/version"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -23,6 +26,7 @@ func main() {
 	// 注册终端相关自定义事件，便于生成强类型的前端绑定。
 	application.RegisterEvent[model.TerminalData]("terminal:data")
 	application.RegisterEvent[model.TerminalExit]("terminal:exit")
+	application.RegisterEvent[model.UpdateInfo]("update:available")
 
 	db, err := store.New()
 	if err != nil {
@@ -49,6 +53,7 @@ func main() {
 			application.NewService(services.NewMonitorService(collector)),
 			application.NewService(services.NewFileService(remotePool)),
 			application.NewService(services.NewCommandService(remotePool)),
+			application.NewService(services.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -68,8 +73,23 @@ func main() {
 		URL:              "/",
 	})
 
-	runErr := app.Run()
+	// 启动后延迟 3 秒异步检查更新；网络或解析失败时静默忽略。
+	go func() {
+		time.Sleep(3 * time.Second)
+		remoteVersion, notes, err := update.Check()
+		if err != nil || !update.IsNewer(remoteVersion, version.Version) {
+			return
+		}
+		app.Event.Emit("update:available", model.UpdateInfo{
+			HasUpdate:      true,
+			Version:        remoteVersion,
+			Notes:          notes,
+			CurrentVersion: version.Version,
+			OfficialURL:    version.OfficialUpdateURL,
+		})
+	}()
 
+	runErr := app.Run()
 	terminalManager.CloseAll()
 	collector.CloseAll()
 	remotePool.CloseAll()
