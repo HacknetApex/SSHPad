@@ -29,6 +29,52 @@ const renameVisible = ref(false)
 const renameTarget = ref<FileEntry | null>(null)
 const renameName = ref('')
 
+const menuVisible = ref(false)
+const menuX = ref(0)
+const menuY = ref(0)
+const menuTarget = ref<FileEntry | null>(null)
+
+function openContextMenu(row: FileEntry, _column: unknown, event: Event) {
+  event.preventDefault()
+  const mouse = event as MouseEvent
+  menuTarget.value = row
+  menuX.value = Math.min(mouse.clientX, window.innerWidth - 200)
+  menuY.value = Math.min(mouse.clientY, window.innerHeight - 220)
+  menuVisible.value = true
+}
+
+function closeMenu() {
+  menuVisible.value = false
+}
+
+async function runMenu(action: 'open' | 'download' | 'rename' | 'delete' | 'copy') {
+  const row = menuTarget.value
+  closeMenu()
+  if (!row) return
+  if (action === 'open') {
+    if (row.isDir) openEntry(row)
+    return
+  }
+  if (action === 'download') {
+    await download(row)
+    return
+  }
+  if (action === 'rename') {
+    openRename(row)
+    return
+  }
+  if (action === 'delete') {
+    await removeEntry(row)
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(row.path)
+    ElMessage.success('路径已复制')
+  } catch {
+    ElMessage.info(row.path)
+  }
+}
+
 const segments = computed(() => {
   const parts = currentPath.value.split('/').filter(Boolean)
   const result: Array<{ name: string; path: string }> = [{ name: '/', path: '/' }]
@@ -209,6 +255,7 @@ onMounted(loadInitial)
       height="100%"
       stripe
       class="file-table"
+      @row-contextmenu="openContextMenu"
     >
       <el-table-column label="名称" min-width="260">
         <template #default="{ row }">
@@ -226,14 +273,35 @@ onMounted(loadInitial)
       </el-table-column>
       <el-table-column prop="mode" label="权限" width="120" />
       <el-table-column prop="modTime" label="修改时间" width="150" />
-      <el-table-column label="操作" width="230" align="right">
-        <template #default="{ row }">
-          <el-button v-if="!row.isDir" size="small" :icon="Download" @click="download(row)">下载</el-button>
-          <el-button size="small" :icon="EditPen" @click="openRename(row)">重命名</el-button>
-          <el-button size="small" type="danger" plain :icon="Delete" @click="removeEntry(row)">删除</el-button>
-        </template>
-      </el-table-column>
     </el-table>
+
+    <teleport to="body">
+      <div v-if="menuVisible" class="ctx-backdrop" @click="closeMenu" @contextmenu.prevent="closeMenu"></div>
+      <div v-if="menuVisible" class="ctx-menu" :style="{ left: menuX + 'px', top: menuY + 'px' }">
+        <div class="ctx-title" :title="menuTarget?.name">{{ menuTarget?.name }}</div>
+        <button v-if="menuTarget?.isDir" class="ctx-item" type="button" @click="runMenu('open')">
+          <el-icon><Folder /></el-icon>
+          <span>打开</span>
+        </button>
+        <button v-if="menuTarget && !menuTarget.isDir" class="ctx-item" type="button" @click="runMenu('download')">
+          <el-icon><Download /></el-icon>
+          <span>下载</span>
+        </button>
+        <button class="ctx-item" type="button" @click="runMenu('rename')">
+          <el-icon><EditPen /></el-icon>
+          <span>重命名</span>
+        </button>
+        <button class="ctx-item" type="button" @click="runMenu('copy')">
+          <el-icon><Document /></el-icon>
+          <span>复制路径</span>
+        </button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item danger" type="button" @click="runMenu('delete')">
+          <el-icon><Delete /></el-icon>
+          <span>删除（移入回收站）</span>
+        </button>
+      </div>
+    </teleport>
 
     <el-dialog v-model="mkdirVisible" title="新建文件夹" width="420px">
       <el-input v-model="mkdirName" placeholder="文件夹名称" @keyup.enter="submitMkdir" />
@@ -306,6 +374,66 @@ onMounted(loadInitial)
 .file-table {
   flex: 1;
   min-height: 0;
+}
+
+.ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 10051;
+  width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--sshgo-sidebar);
+  border: 1px solid var(--sshgo-border);
+  box-shadow: var(--sshgo-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ctx-title {
+  padding: 6px 8px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sshgo-border);
+  font-size: 12px;
+  color: var(--sshgo-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sshgo-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ctx-item:hover {
+  background: rgba(127, 127, 127, 0.14);
+}
+
+.ctx-item.danger {
+  color: #ff6b6b;
+}
+
+.ctx-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--sshgo-border);
 }
 
 .entry-name {
