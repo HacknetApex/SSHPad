@@ -9,6 +9,9 @@ export const windowRegistry: Partial<Record<WindowKind, Component>> = {
   terminal: defineAsyncComponent(() => import('../windows/TerminalWindow.vue')),
   monitor: defineAsyncComponent(() => import('../windows/MonitorWindow.vue')),
   files: defineAsyncComponent(() => import('../windows/FilesWindow.vue')),
+  thispc: defineAsyncComponent(() => import('../windows/ThisPcWindow.vue')),
+  recycle: defineAsyncComponent(() => import('../windows/RecycleBinWindow.vue')),
+  quickcommands: defineAsyncComponent(() => import('../windows/QuickCommandsWindow.vue')),
 }
 
 export function windowComponent(kind: WindowKind): Component {

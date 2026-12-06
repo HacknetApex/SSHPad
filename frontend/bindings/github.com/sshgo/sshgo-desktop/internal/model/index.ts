@@ -6,6 +6,7 @@ export type {
     CommandResult,
     Connection,
     ConnectivityResult,
+    DiskPartition,
     FileEntry,
     MonitorUpdate,
     PanelCommand,
@@ -16,5 +17,6 @@ export type {
     SystemInfo,
     TerminalData,
     TerminalExit,
+    TrashItem,
     UpdateInfo
 } from "./models.js";

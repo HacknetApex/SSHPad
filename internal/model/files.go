@@ -25,3 +25,24 @@ type CommandResult struct {
 	Output   string `json:"output"`
 	ExitCode int    `json:"exitCode"`
 }
+
+// DiskPartition 远程磁盘分区信息。
+type DiskPartition struct {
+	Device  string  `json:"device"`
+	FSType  string  `json:"fsType"`
+	Mount   string  `json:"mount"`
+	TotalKB uint64  `json:"totalKb"`
+	UsedKB  uint64  `json:"usedKb"`
+	Percent float64 `json:"percent"`
+}
+
+// TrashItem 回收站条目。
+type TrashItem struct {
+	Name         string `json:"name"`
+	OriginalPath string `json:"originalPath"`
+	BaseName     string `json:"baseName"`
+	IsDir        bool   `json:"isDir"`
+	SizeKB       uint64 `json:"sizeKb"`
+	DeletedAt    string `json:"deletedAt"`
+	TrashPath    string `json:"trashPath"`
+}

@@ -52,6 +52,18 @@ export interface ConnectivityResult {
 }
 
 /**
+ * DiskPartition 远程磁盘分区信息。
+ */
+export interface DiskPartition {
+    "device": string;
+    "fsType": string;
+    "mount": string;
+    "totalKb": number;
+    "usedKb": number;
+    "percent": number;
+}
+
+/**
  * FileEntry 远程文件 / 目录条目。
  */
 export interface FileEntry {
@@ -172,6 +184,19 @@ export interface TerminalData {
 export interface TerminalExit {
     "sessionId": string;
     "message": string;
+}
+
+/**
+ * TrashItem 回收站条目。
+ */
+export interface TrashItem {
+    "name": string;
+    "originalPath": string;
+    "baseName": string;
+    "isDir": boolean;
+    "sizeKb": number;
+    "deletedAt": string;
+    "trashPath": string;
 }
 
 /**

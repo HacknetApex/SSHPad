@@ -22,10 +22,24 @@ export function Delete(connectionID: number, target: string): $CancellablePromis
 }
 
 /**
+ * DiskPartitions 查询远程磁盘分区使用情况。
+ */
+export function DiskPartitions(connectionID: number): $CancellablePromise<model$0.DiskPartition[] | null> {
+    return $Call.ByID(2861021950, connectionID);
+}
+
+/**
  * DownloadFile 将远程文件下载到本地路径。
  */
 export function DownloadFile(connectionID: number, remotePath: string, localPath: string): $CancellablePromise<void> {
     return $Call.ByID(2063191806, connectionID, remotePath, localPath);
+}
+
+/**
+ * EmptyTrash 清空回收站。
+ */
+export function EmptyTrash(connectionID: number): $CancellablePromise<void> {
+    return $Call.ByID(2538673145, connectionID);
 }
 
 /**
@@ -43,10 +57,38 @@ export function ListDir(connectionID: number, dir: string): $CancellablePromise<
 }
 
 /**
+ * ListTrash 列出回收站内容。
+ */
+export function ListTrash(connectionID: number): $CancellablePromise<model$0.TrashItem[] | null> {
+    return $Call.ByID(1645099370, connectionID);
+}
+
+/**
  * Mkdir 在指定目录下新建文件夹，返回新路径。
  */
 export function Mkdir(connectionID: number, parent: string, name: string): $CancellablePromise<string> {
     return $Call.ByID(40880163, connectionID, parent, name);
+}
+
+/**
+ * MoveToTrash 将远程文件或目录移动到回收站。
+ */
+export function MoveToTrash(connectionID: number, target: string): $CancellablePromise<string> {
+    return $Call.ByID(1225190974, connectionID, target);
+}
+
+/**
+ * PurgeTrash 彻底删除回收站中的指定条目。
+ */
+export function PurgeTrash(connectionID: number, name: string): $CancellablePromise<void> {
+    return $Call.ByID(2573910403, connectionID, name);
+}
+
+/**
+ * ReadFileText 读取远程文本文件，限制 1MB，供配置查看与 Compose 复用。
+ */
+export function ReadFileText(connectionID: number, remotePath: string): $CancellablePromise<string> {
+    return $Call.ByID(1714851729, connectionID, remotePath);
 }
 
 /**
@@ -57,8 +99,22 @@ export function Rename(connectionID: number, oldPath: string, newName: string): 
 }
 
 /**
+ * RestoreTrash 将回收站条目恢复到原位置。
+ */
+export function RestoreTrash(connectionID: number, name: string): $CancellablePromise<string> {
+    return $Call.ByID(2562107200, connectionID, name);
+}
+
+/**
  * UploadFile 将本地文件上传到远程目录，返回远程完整路径。
  */
 export function UploadFile(connectionID: number, localPath: string, remoteDir: string): $CancellablePromise<string> {
     return $Call.ByID(366650671, connectionID, localPath, remoteDir);
+}
+
+/**
+ * WriteFileText 写入远程文本文件，自动创建父目录。
+ */
+export function WriteFileText(connectionID: number, remotePath: string, content: string): $CancellablePromise<void> {
+    return $Call.ByID(3917580058, connectionID, remotePath, content);
 }

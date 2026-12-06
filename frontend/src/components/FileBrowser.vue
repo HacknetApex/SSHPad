@@ -1,0 +1,322 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { Dialogs } from '@wailsio/runtime'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  ArrowUp,
+  Delete,
+  Document,
+  Download,
+  EditPen,
+  Folder,
+  FolderAdd,
+  Refresh,
+  Upload,
+} from '@element-plus/icons-vue'
+import { FileService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
+import type { FileEntry } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+
+const props = defineProps<{ connectionId: number; initialPath?: string }>()
+
+const currentPath = ref('')
+const entries = ref<FileEntry[]>([])
+const loading = ref(false)
+const busy = ref(false)
+
+const mkdirVisible = ref(false)
+const mkdirName = ref('')
+const renameVisible = ref(false)
+const renameTarget = ref<FileEntry | null>(null)
+const renameName = ref('')
+
+const segments = computed(() => {
+  const parts = currentPath.value.split('/').filter(Boolean)
+  const result: Array<{ name: string; path: string }> = [{ name: '/', path: '/' }]
+  let acc = ''
+  for (const part of parts) {
+    acc += '/' + part
+    result.push({ name: part, path: acc })
+  }
+  return result
+})
+
+async function navigatePath(target: string) {
+  if (!props.connectionId) return
+  loading.value = true
+  try {
+    const list = (await FileService.ListDir(props.connectionId, target)) ?? []
+    entries.value = list
+    currentPath.value = target || '/'
+  } catch (e) {
+    ElMessage.error('读取目录失败：' + (e as Error).message)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadInitial() {
+  if (props.initialPath) {
+    await navigatePath(props.initialPath)
+    return
+  }
+  try {
+    const home = await FileService.HomeDir(props.connectionId)
+    await navigatePath(home || '/')
+  } catch (e) {
+    ElMessage.error('读取主目录失败：' + (e as Error).message)
+  }
+}
+
+function up() {
+  if (currentPath.value === '/' || !currentPath.value) return
+  const trimmed = currentPath.value.replace(/\/+$/, '')
+  const idx = trimmed.lastIndexOf('/')
+  navigatePath(idx <= 0 ? '/' : trimmed.slice(0, idx))
+}
+
+function openEntry(entry: FileEntry) {
+  if (entry.isDir) navigatePath(entry.path)
+}
+
+async function upload() {
+  try {
+    const picked = await Dialogs.OpenFile({
+      Title: '选择要上传的文件',
+      CanChooseFiles: true,
+      CanChooseDirectories: false,
+    })
+    const localPath = Array.isArray(picked) ? picked[0] : picked
+    if (!localPath) return
+    busy.value = true
+    await FileService.UploadFile(props.connectionId, localPath, currentPath.value)
+    ElMessage.success('上传成功')
+    await navigatePath(currentPath.value)
+  } catch (e) {
+    ElMessage.error('上传失败：' + (e as Error).message)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function download(entry: FileEntry) {
+  try {
+    const localPath = await Dialogs.SaveFile({ Title: '保存文件', Filename: entry.name })
+    if (!localPath) return
+    busy.value = true
+    await FileService.DownloadFile(props.connectionId, entry.path, localPath)
+    ElMessage.success('下载完成')
+  } catch (e) {
+    ElMessage.error('下载失败：' + (e as Error).message)
+  } finally {
+    busy.value = false
+  }
+}
+
+function openMkdir() {
+  mkdirName.value = ''
+  mkdirVisible.value = true
+}
+
+async function submitMkdir() {
+  if (!mkdirName.value.trim()) {
+    ElMessage.warning('请输入文件夹名称')
+    return
+  }
+  try {
+    await FileService.Mkdir(props.connectionId, currentPath.value, mkdirName.value.trim())
+    ElMessage.success('文件夹已创建')
+    mkdirVisible.value = false
+    await navigatePath(currentPath.value)
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+function openRename(entry: FileEntry) {
+  renameTarget.value = entry
+  renameName.value = entry.name
+  renameVisible.value = true
+}
+
+async function submitRename() {
+  if (!renameTarget.value) return
+  if (!renameName.value.trim()) {
+    ElMessage.warning('请输入新名称')
+    return
+  }
+  try {
+    await FileService.Rename(props.connectionId, renameTarget.value.path, renameName.value.trim())
+    ElMessage.success('重命名成功')
+    renameVisible.value = false
+    await navigatePath(currentPath.value)
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+async function removeEntry(entry: FileEntry) {
+  const big = !entry.isDir && entry.size > 100 * 1024 * 1024
+  const sizeText = formatSize(entry)
+  const message = big
+    ? `「${entry.name}」大小约 ${sizeText}，移入回收站可能较慢，建议稍后在回收站中彻底删除。仍要移入回收站吗？`
+    : `确定将「${entry.name}」${entry.isDir ? '及其中全部内容' : ''}移入回收站吗？`
+  try {
+    await ElMessageBox.confirm(message, '移入回收站', {
+      type: big ? 'warning' : 'info',
+      confirmButtonText: '移入回收站',
+      cancelButtonText: '取消',
+    })
+    await FileService.MoveToTrash(props.connectionId, entry.path)
+    ElMessage.success('已移入回收站')
+    await navigatePath(currentPath.value)
+  } catch (e) {
+    if (e !== 'cancel') ElMessage.error('删除失败：' + (e as Error).message)
+  }
+}
+
+function formatSize(entry: FileEntry) {
+  if (entry.isDir) return '-'
+  const size = entry.size
+  if (size >= 1024 * 1024 * 1024) return (size / 1024 / 1024 / 1024).toFixed(2) + ' GB'
+  if (size >= 1024 * 1024) return (size / 1024 / 1024).toFixed(1) + ' MB'
+  if (size >= 1024) return (size / 1024).toFixed(1) + ' KB'
+  return size + ' B'
+}
+
+onMounted(loadInitial)
+</script>
+
+<template>
+  <div class="file-browser">
+    <div class="toolbar">
+      <div class="breadcrumb">
+        <span v-for="(seg, i) in segments" :key="seg.path" class="crumb" @click="navigatePath(seg.path)">
+          {{ seg.name }}<span v-if="i < segments.length - 1" class="slash">/</span>
+        </span>
+      </div>
+      <div class="toolbar-actions">
+        <el-button size="small" :icon="ArrowUp" :disabled="currentPath === '/'" @click="up">上级</el-button>
+        <el-button size="small" :icon="Refresh" @click="navigatePath(currentPath)">刷新</el-button>
+        <el-button size="small" :icon="FolderAdd" @click="openMkdir">新建文件夹</el-button>
+        <el-button size="small" type="primary" :icon="Upload" :loading="busy" @click="upload">上传</el-button>
+      </div>
+    </div>
+
+    <el-table
+      :data="entries"
+      v-loading="loading"
+      size="small"
+      height="100%"
+      stripe
+      class="file-table"
+    >
+      <el-table-column label="名称" min-width="260">
+        <template #default="{ row }">
+          <span class="entry-name" @click="openEntry(row)">
+            <el-icon :color="row.isDir ? '#f5c451' : '#8b95a8'">
+              <Folder v-if="row.isDir" />
+              <Document v-else />
+            </el-icon>
+            <span>{{ row.name }}</span>
+          </span>
+        </template>
+      </el-table-column>
+      <el-table-column label="大小" width="110">
+        <template #default="{ row }">{{ formatSize(row) }}</template>
+      </el-table-column>
+      <el-table-column prop="mode" label="权限" width="120" />
+      <el-table-column prop="modTime" label="修改时间" width="150" />
+      <el-table-column label="操作" width="230" align="right">
+        <template #default="{ row }">
+          <el-button v-if="!row.isDir" size="small" :icon="Download" @click="download(row)">下载</el-button>
+          <el-button size="small" :icon="EditPen" @click="openRename(row)">重命名</el-button>
+          <el-button size="small" type="danger" plain :icon="Delete" @click="removeEntry(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-dialog v-model="mkdirVisible" title="新建文件夹" width="420px">
+      <el-input v-model="mkdirName" placeholder="文件夹名称" @keyup.enter="submitMkdir" />
+      <template #footer>
+        <el-button @click="mkdirVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitMkdir">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="renameVisible" title="重命名" width="420px">
+      <el-input v-model="renameName" placeholder="新名称" @keyup.enter="submitRename" />
+      <template #footer>
+        <el-button @click="renameVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitRename">确定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.file-browser {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-size: 13px;
+  font-family: Consolas, "Courier New", monospace;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.crumb {
+  color: var(--sshgo-primary);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.crumb:hover {
+  background: rgba(79, 140, 255, 0.12);
+}
+
+.slash {
+  color: var(--sshgo-text-dim);
+  margin-left: 4px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.file-table {
+  flex: 1;
+  min-height: 0;
+}
+
+.entry-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--sshgo-text);
+}
+
+.entry-name:hover {
+  color: var(--sshgo-primary);
+}
+</style>
