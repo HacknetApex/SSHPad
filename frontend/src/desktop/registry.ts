@@ -13,6 +13,7 @@ export const windowRegistry: Partial<Record<WindowKind, Component>> = {
   recycle: defineAsyncComponent(() => import('../windows/RecycleBinWindow.vue')),
   quickcommands: defineAsyncComponent(() => import('../windows/QuickCommandsWindow.vue')),
   website: defineAsyncComponent(() => import('../windows/WebsiteWindow.vue')),
+  docker: defineAsyncComponent(() => import('../windows/DockerWindow.vue')),
 }
 
 export function windowComponent(kind: WindowKind): Component {

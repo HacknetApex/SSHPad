@@ -28,6 +28,7 @@ func main() {
 	application.RegisterEvent[model.TerminalExit]("terminal:exit")
 	application.RegisterEvent[model.UpdateInfo]("update:available")
 	application.RegisterEvent[model.MonitorUpdate]("monitor:metrics")
+	application.RegisterEvent[model.StreamEvent]("docker:stream")
 
 	db, err := store.New()
 	if err != nil {
@@ -48,6 +49,7 @@ func main() {
 	fileService := services.NewFileService(remotePool)
 	websiteService := services.NewWebsiteService(remotePool, fileService)
 	privilegeService := services.NewPrivilegeService(remotePool)
+	dockerService := services.NewDockerService(remotePool, fileService, emit)
 
 	app = application.New(application.Options{
 		Name:        "sshGO",
@@ -60,6 +62,7 @@ func main() {
 			application.NewService(services.NewCommandService(remotePool)),
 			application.NewService(websiteService),
 			application.NewService(privilegeService),
+			application.NewService(dockerService),
 			application.NewService(services.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{

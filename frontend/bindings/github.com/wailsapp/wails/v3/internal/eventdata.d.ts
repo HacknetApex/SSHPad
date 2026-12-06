@@ -12,6 +12,7 @@ import type * as model$0 from "../../../../sshgo/sshgo-desktop/internal/model/mo
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "docker:stream": model$0.StreamEvent;
             "monitor:metrics": model$0.MonitorUpdate;
             "terminal:data": model$0.TerminalData;
             "terminal:exit": model$0.TerminalExit;

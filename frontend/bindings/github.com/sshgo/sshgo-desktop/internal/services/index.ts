@@ -3,6 +3,7 @@
 
 import * as CommandService from "./commandservice.js";
 import * as ConnectionService from "./connectionservice.js";
+import * as DockerService from "./dockerservice.js";
 import * as FileService from "./fileservice.js";
 import * as MonitorService from "./monitorservice.js";
 import * as PrivilegeService from "./privilegeservice.js";
@@ -12,6 +13,7 @@ import * as WebsiteService from "./websiteservice.js";
 export {
     CommandService,
     ConnectionService,
+    DockerService,
     FileService,
     MonitorService,
     PrivilegeService,

@@ -19,6 +19,23 @@ export interface CommandResult {
 }
 
 /**
+ * ComposeProject Docker Compose 项目。
+ */
+export interface ComposeProject {
+    "name": string;
+    "status": string;
+    "configFiles": string;
+}
+
+/**
+ * ComposeSpec Compose 部署参数。
+ */
+export interface ComposeSpec {
+    "name": string;
+    "content": string;
+}
+
+/**
  * Connection 表示一个保存的 SSH 连接配置。
  */
 export interface Connection {
@@ -52,6 +69,19 @@ export interface ConnectivityResult {
 }
 
 /**
+ * ContainerInfo Docker 容器信息。
+ */
+export interface ContainerInfo {
+    "id": string;
+    "name": string;
+    "image": string;
+    "state": string;
+    "status": string;
+    "ports": string;
+    "created": string;
+}
+
+/**
  * DatabaseSpec 创建数据库参数。
  */
 export interface DatabaseSpec {
@@ -73,6 +103,18 @@ export interface DiskPartition {
 }
 
 /**
+ * DockerInfo 远端 Docker 环境。
+ */
+export interface DockerInfo {
+    "privilege": PrivilegeInfo;
+    "installed": boolean;
+    "version": string;
+    "composeInstalled": boolean;
+    "daemonRunning": boolean;
+    "registryMirrors": string[] | null;
+}
+
+/**
  * FileEntry 远程文件 / 目录条目。
  */
 export interface FileEntry {
@@ -82,6 +124,17 @@ export interface FileEntry {
     "size": number;
     "mode": string;
     "modTime": string;
+}
+
+/**
+ * ImageInfo Docker 镜像信息。
+ */
+export interface ImageInfo {
+    "id": string;
+    "repository": string;
+    "tag": string;
+    "size": string;
+    "created": string;
 }
 
 /**
@@ -97,6 +150,16 @@ export interface MonitorUpdate {
     "lastOnline": number;
     "error": string;
     "metrics": ServerMetrics;
+}
+
+/**
+ * NetworkInfo Docker 网络信息。
+ */
+export interface NetworkInfo {
+    "id": string;
+    "name": string;
+    "driver": string;
+    "scope": string;
 }
 
 /**
@@ -204,6 +267,17 @@ export interface SiteSpec {
 }
 
 /**
+ * StreamEvent 远程流式任务（Docker 日志、镜像拉取）的推送负载。
+ */
+export interface StreamEvent {
+    "streamId": string;
+    "kind": string;
+    "data": string;
+    "done": boolean;
+    "error": string;
+}
+
+/**
  * SystemInfo 服务器系统信息。
  */
 export interface SystemInfo {
@@ -255,6 +329,15 @@ export interface UpdateInfo {
     "notes": string;
     "currentVersion": string;
     "officialUrl": string;
+}
+
+/**
+ * VolumeInfo Docker 卷信息。
+ */
+export interface VolumeInfo {
+    "name": string;
+    "driver": string;
+    "mountpoint": string;
 }
 
 /**
