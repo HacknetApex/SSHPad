@@ -23,7 +23,7 @@ Unicode true
 ## !define INFO_COMPANYNAME    "My Company" # Default "sshGO"
 ## !define INFO_PRODUCTNAME    "My Product Name" # Default "sshGO"
 ## !define INFO_PRODUCTVERSION "1.0.0"     # Default "26.12.6"
-## !define INFO_COPYRIGHT      "(c) Now, My Company" # Default "© 2026 sshGO"
+## !define INFO_COPYRIGHT      "(c) Now, My Company" # Default "(c) 2026 sshGO"
 ###
 ## !define PRODUCT_EXECUTABLE  "Application.exe"      # Default "${INFO_PROJECTNAME}.exe"
 ## !define UNINST_KEY_NAME     "UninstKeyInRegistry"  # Default "${INFO_COMPANYNAME}${INFO_PRODUCTNAME}"
