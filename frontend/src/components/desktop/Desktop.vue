@@ -91,8 +91,9 @@ const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : nul
   left: 18px;
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(auto-fill, 102px);
-  gap: 2px 4px;
+  grid-auto-columns: 92px;
+  grid-template-rows: repeat(6, 96px);
+  gap: 4px;
   z-index: 1;
 }
 

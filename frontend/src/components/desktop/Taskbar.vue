@@ -133,7 +133,7 @@ onBeforeUnmount(() => window.clearInterval(clockTimer))
 .desktop-dock {
   height: 56px;
   flex-shrink: 0;
-  margin: 0 10px 8px;
+  margin: auto 10px 8px;
   border-radius: 14px;
   display: flex;
   align-items: center;
