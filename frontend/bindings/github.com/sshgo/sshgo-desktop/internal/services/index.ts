@@ -5,13 +5,17 @@ import * as CommandService from "./commandservice.js";
 import * as ConnectionService from "./connectionservice.js";
 import * as FileService from "./fileservice.js";
 import * as MonitorService from "./monitorservice.js";
+import * as PrivilegeService from "./privilegeservice.js";
 import * as TerminalService from "./terminalservice.js";
 import * as UpdateService from "./updateservice.js";
+import * as WebsiteService from "./websiteservice.js";
 export {
     CommandService,
     ConnectionService,
     FileService,
     MonitorService,
+    PrivilegeService,
     TerminalService,
-    UpdateService
+    UpdateService,
+    WebsiteService
 };

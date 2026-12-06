@@ -52,6 +52,15 @@ export interface ConnectivityResult {
 }
 
 /**
+ * DatabaseSpec 创建数据库参数。
+ */
+export interface DatabaseSpec {
+    "name": string;
+    "user": string;
+    "password": string;
+}
+
+/**
  * DiskPartition 远程磁盘分区信息。
  */
 export interface DiskPartition {
@@ -97,6 +106,16 @@ export interface PanelCommand {
     "name": string;
     "description": string;
     "command": string;
+}
+
+/**
+ * PrivilegeInfo 远程账号的系统管理权限。
+ */
+export interface PrivilegeInfo {
+    "user": string;
+    "isRoot": boolean;
+    "canSudo": boolean;
+    "canManage": boolean;
 }
 
 /**
@@ -157,6 +176,34 @@ export interface ServiceInfo {
 }
 
 /**
+ * SiteInfo Nginx 站点信息。
+ */
+export interface SiteInfo {
+    "name": string;
+    "configPath": string;
+    "domains": string[] | null;
+    "root": string;
+    "ssl": boolean;
+    "managed": boolean;
+    "enabled": boolean;
+}
+
+/**
+ * SiteSpec 创建站点参数。
+ */
+export interface SiteSpec {
+    "domain": string;
+    "rootPath": string;
+    "phpVersion": string;
+    "enableSSL": boolean;
+    "email": string;
+    "createDatabase": boolean;
+    "dbName": string;
+    "dbUser": string;
+    "dbPassword": string;
+}
+
+/**
  * SystemInfo 服务器系统信息。
  */
 export interface SystemInfo {
@@ -208,4 +255,18 @@ export interface UpdateInfo {
     "notes": string;
     "currentVersion": string;
     "officialUrl": string;
+}
+
+/**
+ * WebServerInfo 远端 Web 与数据库环境探测结果。
+ */
+export interface WebServerInfo {
+    "privilege": PrivilegeInfo;
+    "nginxInstalled": boolean;
+    "nginxVersion": string;
+    "apacheInstalled": boolean;
+    "phpVersions": string[] | null;
+    "mysqlInstalled": boolean;
+    "certbotInstalled": boolean;
+    "configDir": string;
 }

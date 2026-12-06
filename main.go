@@ -45,6 +45,9 @@ func main() {
 	collector := monitor.New(db)
 	monitorHub := monitor.NewHub(db, collector, emit)
 	remotePool := remote.New(db)
+	fileService := services.NewFileService(remotePool)
+	websiteService := services.NewWebsiteService(remotePool, fileService)
+	privilegeService := services.NewPrivilegeService(remotePool)
 
 	app = application.New(application.Options{
 		Name:        "sshGO",
@@ -53,8 +56,10 @@ func main() {
 			application.NewService(services.NewConnectionService(db)),
 			application.NewService(services.NewTerminalService(db, terminalManager)),
 			application.NewService(services.NewMonitorService(collector, monitorHub)),
-			application.NewService(services.NewFileService(remotePool)),
+			application.NewService(fileService),
 			application.NewService(services.NewCommandService(remotePool)),
+			application.NewService(websiteService),
+			application.NewService(privilegeService),
 			application.NewService(services.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{

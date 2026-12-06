@@ -6,17 +6,22 @@ export type {
     CommandResult,
     Connection,
     ConnectivityResult,
+    DatabaseSpec,
     DiskPartition,
     FileEntry,
     MonitorUpdate,
     PanelCommand,
+    PrivilegeInfo,
     ProcessInfo,
     QuickCommand,
     ServerMetrics,
     ServiceInfo,
+    SiteInfo,
+    SiteSpec,
     SystemInfo,
     TerminalData,
     TerminalExit,
     TrashItem,
-    UpdateInfo
+    UpdateInfo,
+    WebServerInfo
 } from "./models.js";
