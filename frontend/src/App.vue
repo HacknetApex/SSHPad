@@ -68,9 +68,9 @@ onMounted(async () => {
 
   unsubscribe = Events.On('update:available', (ev: any) => {
     const info = ev.data as UpdateInfo
+    // 自动检查只在首页侧边栏提示，不主动弹出更新窗口，避免打断用户。
     if (info && info.hasUpdate) {
       updateState.info = info
-      updateState.visible = true
     }
   })
 

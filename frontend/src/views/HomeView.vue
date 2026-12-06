@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Document, List, Monitor, Operation, Setting } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Document, List, Monitor, Operation, Refresh, Setting } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 import ConnectionsView from './ConnectionsView.vue'
 import SettingsView from './SettingsView.vue'
-import { connections, appInfo, monitorState } from '../store'
+import { connections, appInfo, checkUpdate, monitorState, updateState } from '../store'
 import { homeState, setHomeSection } from '../desktop/desktopStore'
 import type { HomeSection } from '../desktop/desktopStore'
 import { applyTheme, themeState, themes } from '../themes'
@@ -27,6 +28,24 @@ const onlineCount = computed(() => {
   if (monitorState.interval <= 0) return 0
   return connections.filter((c) => monitorState.updates[c.id]?.online).length
 })
+
+const hasUpdate = computed(() => Boolean(updateState.info?.hasUpdate))
+const checking = ref(false)
+
+async function manualCheck() {
+  if (checking.value) return
+  checking.value = true
+  try {
+    const result = await checkUpdate()
+    if (!result.ok) {
+      ElMessage.error('检查更新失败：' + (result.message || '网络异常'))
+    } else if (!result.hasUpdate) {
+      ElMessage.success('已是最新版本')
+    }
+  } finally {
+    checking.value = false
+  }
+}
 
 const placeholder = computed(() => {
   switch (homeState.section) {
@@ -70,6 +89,18 @@ const placeholder = computed(() => {
         >
           <el-icon><component :is="item.icon" /></el-icon>
           <span>{{ item.label }}</span>
+        </button>
+
+        <button
+          class="home-nav-item update-item"
+          :class="{ 'has-update': hasUpdate }"
+          type="button"
+          :disabled="checking"
+          @click="manualCheck"
+        >
+          <el-icon :class="{ spinning: checking }"><Refresh /></el-icon>
+          <span>{{ checking ? '检查中…' : '检查更新' }}</span>
+          <span v-if="hasUpdate" class="update-badge">{{ updateState.info?.version }}</span>
         </button>
       </nav>
 
@@ -196,6 +227,38 @@ const placeholder = computed(() => {
 
 .home-nav-item .el-icon {
   font-size: 17px;
+}
+
+.update-item.has-update {
+  color: var(--sshgo-text);
+  background: rgba(63, 221, 143, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(63, 221, 143, 0.28);
+}
+
+.update-item:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.update-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #0b0e14;
+  background: #3fdd8f;
+  font-weight: 600;
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .home-summary {
