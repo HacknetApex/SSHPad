@@ -8,6 +8,7 @@ import * as FileService from "./fileservice.js";
 import * as MonitorService from "./monitorservice.js";
 import * as PrivilegeService from "./privilegeservice.js";
 import * as SessionService from "./sessionservice.js";
+import * as SystemService from "./systemservice.js";
 import * as TerminalService from "./terminalservice.js";
 import * as UpdateService from "./updateservice.js";
 import * as WebsiteService from "./websiteservice.js";
@@ -19,6 +20,7 @@ export {
     MonitorService,
     PrivilegeService,
     SessionService,
+    SystemService,
     TerminalService,
     UpdateService,
     WebsiteService

@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { FolderOpened, HomeFilled, Setting } from '@element-plus/icons-vue'
+import { Coin, Document, FolderOpened, HomeFilled, Setting } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { FileService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
-import { MonitorService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
-import type {
-  DiskPartition,
-  SystemInfo,
-} from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
-import { openWindow } from '../desktop/desktopStore'
+import type { Component } from 'vue'
+import { FileService, MonitorService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
+import type { DiskPartition, SystemInfo } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import FileBrowser from '../components/FileBrowser.vue'
 import type { DesktopState, WindowState } from '../desktop/types'
 
 const props = defineProps<{ win: WindowState; desktop: DesktopState }>()
@@ -18,18 +15,26 @@ const connectionId = computed(() => Number(props.win.payload?.connectionId || pr
 const info = ref<SystemInfo | null>(null)
 const disks = ref<DiskPartition[]>([])
 const home = ref('')
+const activePath = ref('')
+const reloadKey = ref(0)
 const loading = ref(false)
 
-const locations = computed(() => {
-  const list = [
-    { label: '主目录', path: home.value || '/', icon: HomeFilled },
-    { label: '根目录', path: '/', icon: FolderOpened },
-    { label: '配置目录', path: '/etc', icon: Setting },
-    { label: '站点目录', path: '/var/www', icon: FolderOpened },
-    { label: '可选目录', path: '/opt', icon: FolderOpened },
-  ]
-  return list
-})
+interface QuickLocation {
+  label: string
+  path: string
+  icon: Component
+}
+
+const quickLocations = computed<QuickLocation[]>(() => [
+  { label: '主目录', path: home.value || '/', icon: HomeFilled },
+  { label: '根目录', path: '/', icon: FolderOpened },
+  { label: '配置目录', path: '/etc', icon: Setting },
+  { label: '站点目录', path: '/var/www', icon: FolderOpened },
+  { label: '日志目录', path: '/var/log', icon: Document },
+  { label: '可选目录', path: '/opt', icon: Coin },
+])
+
+const browserKey = computed(() => `${activePath.value}::${reloadKey.value}`)
 
 async function load() {
   loading.value = true
@@ -42,6 +47,7 @@ async function load() {
     info.value = sys
     disks.value = parts ?? []
     home.value = homeDir || '/'
+    if (!activePath.value) activePath.value = home.value
   } catch (e) {
     ElMessage.error('读取服务器信息失败：' + (e as Error).message)
   } finally {
@@ -49,12 +55,14 @@ async function load() {
   }
 }
 
-function openPath(target: string, label: string) {
+function openPath(target: string) {
   if (!target) return
-  openWindow(props.desktop.id, 'files', {
-    payload: { connectionId: connectionId.value, path: target },
-    title: `文件 · ${label}`,
-  })
+  activePath.value = target
+  reloadKey.value += 1
+}
+
+function refresh() {
+  reloadKey.value += 1
 }
 
 function formatKB(kb: number) {
@@ -73,130 +81,201 @@ function formatUptime(sec: number) {
   return `${m} 分钟`
 }
 
+function diskColor(percent: number) {
+  if (percent >= 85) return '#ff6b6b'
+  if (percent >= 60) return '#f5c451'
+  return 'var(--sshgo-primary)'
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div class="page" v-loading="loading">
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">此电脑 · {{ desktop.title }}</h2>
-        <p class="page-subtitle">{{ desktop.username }}@{{ desktop.host }} 的远程磁盘与常用位置</p>
+  <div class="thispc" v-loading="loading">
+    <aside class="pc-side">
+      <div class="side-section">
+        <div class="side-title">快速访问</div>
+        <button
+          v-for="loc in quickLocations"
+          :key="loc.path"
+          class="side-item"
+          :class="{ active: activePath === loc.path }"
+          type="button"
+          @click="openPath(loc.path)"
+        >
+          <el-icon class="side-icon"><component :is="loc.icon" /></el-icon>
+          <span class="side-text">
+            <span class="side-label">{{ loc.label }}</span>
+            <span class="side-path">{{ loc.path }}</span>
+          </span>
+        </button>
       </div>
-      <el-button size="small" @click="load">刷新</el-button>
-    </div>
 
-    <div class="info-card card">
-      <div class="info-item"><span class="label">主机名</span><span>{{ info?.hostname || '-' }}</span></div>
-      <div class="info-item"><span class="label">操作系统</span><span>{{ info?.os || '-' }}</span></div>
-      <div class="info-item"><span class="label">内核</span><span>{{ info?.kernel || '-' }}</span></div>
-      <div class="info-item"><span class="label">架构</span><span>{{ info?.arch || '-' }}</span></div>
-      <div class="info-item"><span class="label">运行时间</span><span>{{ info ? formatUptime(info.uptimeSeconds) : '-' }}</span></div>
-      <div class="info-item">
-        <span class="label">负载</span>
-        <span>{{ info ? `${info.load1} / ${info.load5} / ${info.load15}` : '-' }}</span>
+      <div class="side-section">
+        <div class="side-title">磁盘</div>
+        <button
+          v-for="disk in disks"
+          :key="disk.mount"
+          class="disk-item"
+          :class="{ active: activePath === disk.mount }"
+          type="button"
+          @click="openPath(disk.mount)"
+        >
+          <div class="disk-line">
+            <span class="disk-mount">{{ disk.mount }}</span>
+            <span class="disk-pct">{{ disk.percent.toFixed(0) }}%</span>
+          </div>
+          <div class="disk-bar">
+            <div
+              class="disk-fill"
+              :style="{ width: Math.min(disk.percent, 100) + '%', background: diskColor(disk.percent) }"
+            ></div>
+          </div>
+          <div class="disk-meta">{{ formatKB(disk.usedKb) }} / {{ formatKB(disk.totalKb) }}</div>
+        </button>
+        <div v-if="!disks.length" class="side-empty">未读取到磁盘</div>
       </div>
-    </div>
 
-    <h3 class="section-title">磁盘分区</h3>
-    <div v-if="disks.length" class="disk-grid">
-      <button v-for="disk in disks" :key="disk.mount" class="disk-card card" type="button" @click="openPath(disk.mount, disk.mount)">
-        <div class="disk-head">
-          <span class="disk-mount">{{ disk.mount }}</span>
-          <span class="disk-pct">{{ disk.percent.toFixed(0) }}%</span>
-        </div>
-        <div class="bar-track">
-          <div
-            class="bar-fill"
-            :style="{
-              width: Math.min(disk.percent, 100) + '%',
-              background: disk.percent >= 85 ? '#ff6b6b' : disk.percent >= 60 ? '#f5c451' : 'var(--sshgo-primary)',
-            }"
-          ></div>
-        </div>
-        <div class="disk-foot">
-          <span>{{ formatKB(disk.usedKb) }} / {{ formatKB(disk.totalKb) }}</span>
-          <span>{{ disk.fsType || disk.device }}</span>
-        </div>
-      </button>
-    </div>
-    <div v-else class="empty-box">未读取到磁盘分区</div>
+      <div class="side-section devices">
+        <div class="side-title">设备信息</div>
+        <div class="device-row"><span>主机名</span><strong>{{ info?.hostname || '-' }}</strong></div>
+        <div class="device-row"><span>系统</span><strong>{{ info?.os || '-' }}</strong></div>
+        <div class="device-row"><span>内核</span><strong>{{ info?.kernel || '-' }}</strong></div>
+        <div class="device-row"><span>架构</span><strong>{{ info?.arch || '-' }}</strong></div>
+        <div class="device-row"><span>运行</span><strong>{{ info ? formatUptime(info.uptimeSeconds) : '-' }}</strong></div>
+      </div>
+    </aside>
 
-    <h3 class="section-title">常用位置</h3>
-    <div class="location-grid">
-      <button
-        v-for="loc in locations"
-        :key="loc.path"
-        class="location-item card"
-        type="button"
-        @click="openPath(loc.path, loc.label)"
-      >
-        <el-icon class="loc-icon"><component :is="loc.icon" /></el-icon>
-        <span class="loc-label">{{ loc.label }}</span>
-        <span class="loc-path">{{ loc.path }}</span>
-      </button>
-    </div>
+    <section class="pc-main">
+      <div class="pc-toolbar">
+        <div class="pc-path">
+          <span class="path-label">当前位置</span>
+          <span class="path-value">{{ activePath || '加载中…' }}</span>
+        </div>
+        <el-button size="small" @click="refresh">刷新</el-button>
+      </div>
+      <FileBrowser
+        v-if="activePath"
+        :key="browserKey"
+        :connection-id="connectionId"
+        :initial-path="activePath"
+      />
+      <div v-else class="placeholder" style="flex: 1">
+        <div class="big">▤</div>
+        <div>正在读取远程目录…</div>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.info-card {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px 24px;
-  padding: 16px 18px;
-  margin-bottom: 18px;
-}
-
-.info-item {
+.thispc {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  gap: 10px;
-  font-size: 13px;
-  min-width: 0;
+  overflow: hidden;
 }
 
-.info-item .label {
+.pc-side {
+  width: 224px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--sshgo-border);
+  background: var(--sshgo-sidebar);
+  overflow-y: auto;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-title {
+  font-size: 11px;
   color: var(--sshgo-text-dim);
+  padding: 0 8px 4px;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sshgo-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.side-item:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.side-item.active {
+  background: rgba(79, 140, 255, 0.16);
+  border-color: rgba(79, 140, 255, 0.35);
+}
+
+.side-icon {
+  font-size: 16px;
+  color: var(--sshgo-primary);
   flex-shrink: 0;
 }
 
-.info-item span:last-child {
+.side-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-label {
+  font-size: 13px;
+}
+
+.side-path {
+  font-size: 10px;
+  color: var(--sshgo-text-dim);
+  font-family: Consolas, "Courier New", monospace;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.section-title {
-  font-size: 14px;
-  margin: 0 0 10px;
-}
-
-.disk-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.disk-card {
-  padding: 14px 16px;
+.disk-item {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  text-align: left;
-  cursor: pointer;
+  gap: 5px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--sshgo-text);
+  cursor: pointer;
+  text-align: left;
 }
 
-.disk-card:hover {
-  border-color: var(--sshgo-primary);
+.disk-item:hover {
+  background: rgba(127, 127, 127, 0.12);
 }
 
-.disk-head {
+.disk-item.active {
+  background: rgba(79, 140, 255, 0.16);
+  border-color: rgba(79, 140, 255, 0.35);
+}
+
+.disk-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -206,63 +285,89 @@ onMounted(load)
   font-family: Consolas, "Courier New", monospace;
 }
 
-.bar-track {
-  height: 7px;
+.disk-bar {
+  height: 5px;
   border-radius: 999px;
   background: rgba(127, 127, 127, 0.18);
   overflow: hidden;
 }
 
-.bar-fill {
+.disk-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.35s ease;
 }
 
-.disk-foot {
+.disk-meta {
+  font-size: 10px;
+  color: var(--sshgo-text-dim);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.side-empty {
+  font-size: 11px;
+  color: var(--sshgo-text-dim);
+  padding: 4px 8px;
+}
+
+.devices {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--sshgo-border);
+}
+
+.device-row {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   font-size: 11px;
   color: var(--sshgo-text-dim);
-  font-family: Consolas, "Courier New", monospace;
+  padding: 2px 8px;
 }
 
-.location-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+.device-row strong {
+  color: var(--sshgo-text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.location-item {
-  padding: 14px;
+.pc-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  cursor: pointer;
-  color: var(--sshgo-text);
-  text-align: left;
+  padding: 12px 14px;
+  gap: 10px;
 }
 
-.location-item:hover {
-  border-color: var(--sshgo-primary);
+.pc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
-.loc-icon {
-  font-size: 20px;
-  color: var(--sshgo-primary);
+.pc-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
 }
 
-.loc-label {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.loc-path {
-  font-size: 11px;
+.path-label {
   color: var(--sshgo-text-dim);
+  flex-shrink: 0;
+}
+
+.path-value {
   font-family: Consolas, "Courier New", monospace;
-  word-break: break-all;
+  color: var(--sshgo-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

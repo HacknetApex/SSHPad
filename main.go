@@ -51,6 +51,7 @@ func main() {
 	privilegeService := services.NewPrivilegeService(remotePool)
 	dockerService := services.NewDockerService(remotePool, fileService, emit)
 	sessionService := services.NewSessionService(remotePool)
+	systemService := services.NewSystemService(remotePool, fileService)
 
 	app = application.New(application.Options{
 		Name:        "sshGO",
@@ -65,6 +66,7 @@ func main() {
 			application.NewService(privilegeService),
 			application.NewService(dockerService),
 			application.NewService(sessionService),
+			application.NewService(systemService),
 			application.NewService(services.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{

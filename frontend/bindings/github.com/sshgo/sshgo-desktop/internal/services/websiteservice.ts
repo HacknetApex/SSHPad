@@ -50,10 +50,24 @@ export function Detect(connectionID: number): $CancellablePromise<model$0.WebSer
 }
 
 /**
+ * DropDatabase 删除指定数据库。
+ */
+export function DropDatabase(connectionID: number, name: string): $CancellablePromise<string> {
+    return $Call.ByID(2741342105, connectionID, name);
+}
+
+/**
  * GetSiteConfig 读取站点配置文件内容。
  */
 export function GetSiteConfig(connectionID: number, configPath: string): $CancellablePromise<string> {
     return $Call.ByID(4287895778, connectionID, configPath);
+}
+
+/**
+ * ListDatabases 列出远端 MySQL/MariaDB 数据库。
+ */
+export function ListDatabases(connectionID: number): $CancellablePromise<string[] | null> {
+    return $Call.ByID(2162469461, connectionID);
 }
 
 /**

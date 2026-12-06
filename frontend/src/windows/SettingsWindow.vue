@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import SettingsView from '../views/SettingsView.vue'
+import { computed } from 'vue'
+import ServerSettingsView from '../views/ServerSettingsView.vue'
 import type { DesktopState, WindowState } from '../desktop/types'
 
-defineProps<{ win: WindowState; desktop: DesktopState }>()
+const props = defineProps<{ win: WindowState; desktop: DesktopState }>()
+
+const connectionId = computed(() => Number(props.win.payload?.connectionId || props.desktop.connectionId) || 0)
 </script>
 
 <template>
-  <SettingsView />
+  <ServerSettingsView :connection-id="connectionId" />
 </template>

@@ -290,6 +290,53 @@ func (s *WebsiteService) CreateDatabase(connectionID int64, spec model.DatabaseS
 	return s.createDatabase(connectionID, priv, spec)
 }
 
+// ListDatabases 列出远端 MySQL/MariaDB 数据库。
+func (s *WebsiteService) ListDatabases(connectionID int64) ([]string, error) {
+	priv := detectPrivilege(s.pool, connectionID)
+	if !priv.CanManage {
+		return nil, fmt.Errorf("当前账号 %s 没有 Root 权限，无法读取数据库列表", priv.User)
+	}
+	out, code, err := s.runPrivileged(connectionID, priv, `mysql -N -e "SHOW DATABASES" 2>&1`)
+	if err != nil {
+		return nil, err
+	}
+	if code != 0 {
+		return nil, fmt.Errorf("读取数据库失败：%s", strings.TrimSpace(out))
+	}
+	list := make([]string, 0)
+	for _, line := range strings.Split(out, "\n") {
+		name := strings.TrimSpace(line)
+		if name != "" {
+			list = append(list, name)
+		}
+	}
+	return list, nil
+}
+
+// DropDatabase 删除指定数据库。
+func (s *WebsiteService) DropDatabase(connectionID int64, name string) (string, error) {
+	if !identifierPattern.MatchString(name) {
+		return "", fmt.Errorf("数据库名只能包含字母、数字、下划线")
+	}
+	switch name {
+	case "mysql", "information_schema", "performance_schema", "sys":
+		return "", fmt.Errorf("不允许删除系统数据库 %s", name)
+	}
+	priv := detectPrivilege(s.pool, connectionID)
+	if !priv.CanManage {
+		return "", fmt.Errorf("当前账号 %s 没有 Root 权限，无法删除数据库", priv.User)
+	}
+	out, code, err := s.runPrivileged(connectionID, priv,
+		"mysql -e "+shellQuote("DROP DATABASE `"+name+"`")+" 2>&1")
+	if err != nil {
+		return out, err
+	}
+	if code != 0 {
+		return out, fmt.Errorf("删除数据库失败：%s", strings.TrimSpace(out))
+	}
+	return out, nil
+}
+
 var identifierPattern = regexp.MustCompile(`^[a-zA-Z0-9_]+$`)
 
 func (s *WebsiteService) createDatabase(connectionID int64, priv model.PrivilegeInfo, spec model.DatabaseSpec) (string, error) {

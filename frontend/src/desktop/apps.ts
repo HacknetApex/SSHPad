@@ -33,10 +33,10 @@ export const desktopApps: DesktopApp[] = [
   { key: 'recycle', label: '回收站', icon: Delete, ready: true },
   { key: 'licenses', label: '授权应用', icon: Key, ready: false },
   { key: 'files', label: '文件', icon: FolderOpened, ready: true },
-  { key: 'database', label: '数据库', icon: Coin, ready: false },
+  { key: 'database', label: '数据库', icon: Coin, ready: true },
   { key: 'settings', label: '设置', icon: Setting, ready: true },
   { key: 'utils', label: '实用工具', icon: Tools, ready: false },
-  { key: 'taskmanager', label: '任务管理器', icon: DataLine, ready: false },
+  { key: 'taskmanager', label: '任务管理器', icon: DataLine, ready: true },
 ]
 
 /** 未出现在桌面图标中、但已实现的功能入口。 */

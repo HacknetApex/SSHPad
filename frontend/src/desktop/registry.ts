@@ -16,9 +16,9 @@ export const windowRegistry: Partial<Record<WindowKind, Component>> = {
   docker: defineAsyncComponent(() => import('../windows/DockerWindow.vue')),
   appcenter: PlaceholderWindow,
   licenses: PlaceholderWindow,
-  database: PlaceholderWindow,
+  database: defineAsyncComponent(() => import('../windows/DatabaseWindow.vue')),
   utils: PlaceholderWindow,
-  taskmanager: PlaceholderWindow,
+  taskmanager: defineAsyncComponent(() => import('../windows/TaskManagerWindow.vue')),
 }
 
 export function windowComponent(kind: WindowKind): Component {
