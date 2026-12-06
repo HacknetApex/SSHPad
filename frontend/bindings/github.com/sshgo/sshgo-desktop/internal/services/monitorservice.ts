@@ -29,6 +29,13 @@ export function GetMetrics(connectionID: number): $CancellablePromise<model$0.Se
 }
 
 /**
+ * GetMonitorInterval 返回监控刷新频率（秒），0 表示关闭。
+ */
+export function GetMonitorInterval(): $CancellablePromise<number> {
+    return $Call.ByID(698402585);
+}
+
+/**
  * GetSystemInfo 获取系统信息。
  */
 export function GetSystemInfo(connectionID: number): $CancellablePromise<model$0.SystemInfo> {
@@ -61,4 +68,11 @@ export function ListProcesses(connectionID: number): $CancellablePromise<model$0
  */
 export function ListServices(connectionID: number): $CancellablePromise<model$0.ServiceInfo[] | null> {
     return $Call.ByID(3458861762, connectionID);
+}
+
+/**
+ * SetMonitorInterval 保存监控刷新频率（秒），0 表示关闭。
+ */
+export function SetMonitorInterval(seconds: number): $CancellablePromise<void> {
+    return $Call.ByID(3229814053, seconds);
 }

@@ -16,8 +16,23 @@ type ServerMetrics struct {
 	UptimeSeconds uint64  `json:"uptimeSeconds"`
 	Timestamp     int64   `json:"timestamp"`
 
+	// NetRxBps / NetTxBps 为实时网速（字节/秒），NetRxTotal / NetTxTotal 为累计流量。
+	NetRxBps   uint64 `json:"netRxBps"`
+	NetTxBps   uint64 `json:"netTxBps"`
+	NetRxTotal uint64 `json:"-"`
+	NetTxTotal uint64 `json:"-"`
+
 	CPUTotal uint64 `json:"-"`
 	CPUIdle  uint64 `json:"-"`
+}
+
+// MonitorUpdate 由后端定时采集后通过 Wails 事件推送给前端的单台机器状态。
+type MonitorUpdate struct {
+	ConnectionID int64         `json:"connectionId"`
+	Online       bool          `json:"online"`
+	LastOnline   int64         `json:"lastOnline"` // 最近一次在线时间（毫秒时间戳），从未在线为 0
+	Error        string        `json:"error"`
+	Metrics      ServerMetrics `json:"metrics"`
 }
 
 // SystemInfo 服务器系统信息。

@@ -64,6 +64,21 @@ export interface FileEntry {
 }
 
 /**
+ * MonitorUpdate 由后端定时采集后通过 Wails 事件推送给前端的单台机器状态。
+ */
+export interface MonitorUpdate {
+    "connectionId": number;
+    "online": boolean;
+
+    /**
+     * 最近一次在线时间（毫秒时间戳），从未在线为 0
+     */
+    "lastOnline": number;
+    "error": string;
+    "metrics": ServerMetrics;
+}
+
+/**
  * PanelCommand 面板一键安装命令（仅展示，不代执行）。
  */
 export interface PanelCommand {
@@ -112,6 +127,12 @@ export interface ServerMetrics {
     "load15": number;
     "uptimeSeconds": number;
     "timestamp": number;
+
+    /**
+     * NetRxBps / NetTxBps 为实时网速（字节/秒），NetRxTotal / NetTxTotal 为累计流量。
+     */
+    "netRxBps": number;
+    "netTxBps": number;
 }
 
 /**

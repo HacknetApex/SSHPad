@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { Events } from '@wailsio/runtime'
 import * as echarts from 'echarts/core'
 import { LineChart, GaugeChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
@@ -14,6 +15,7 @@ import type {
   ProcessInfo,
   ServiceInfo,
   PanelCommand,
+  MonitorUpdate,
 } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import { connections } from '../store'
 
@@ -42,7 +44,7 @@ const diskEl = ref<HTMLDivElement>()
 let cpuChart: echarts.ECharts | null = null
 let memChart: echarts.ECharts | null = null
 let diskChart: echarts.ECharts | null = null
-let timer: number | undefined
+let monitorUnsub: (() => void) | null = null
 let tick = 0
 let busy = false
 
@@ -242,20 +244,7 @@ async function copyCommand(cmd: string) {
   }
 }
 
-function startPolling() {
-  stopPolling()
-  timer = window.setInterval(loadMetrics, 1000)
-}
-
-function stopPolling() {
-  if (timer) {
-    window.clearInterval(timer)
-    timer = undefined
-  }
-}
-
 async function onServerChange() {
-  stopPolling()
   online.value = false
   metrics.value = null
   info.value = null
@@ -266,7 +255,6 @@ async function onServerChange() {
   if (!selectedId.value) return
   await loadInfo()
   await loadMetrics()
-  startPolling()
   if (tab.value === 'process') await loadProcesses()
   if (tab.value === 'service') await loadServices()
 }
@@ -308,6 +296,20 @@ function handleResize() {
 onMounted(async () => {
   initCharts()
   window.addEventListener('resize', handleResize)
+  monitorUnsub = Events.On('monitor:metrics', (ev: any) => {
+    const update = ev.data as MonitorUpdate
+    if (!update || !selectedId.value || update.connectionId !== selectedId.value) return
+    if (!update.online) {
+      online.value = false
+      return
+    }
+    metrics.value = update.metrics
+    online.value = true
+    pushHistory(update.metrics)
+    renderCharts()
+    tick++
+    if (tick === 1 || tick % 15 === 0) loadInfo()
+  })
   if (!connections.length) {
     try {
       const list = (await ConnectionService.ListConnections()) ?? []
@@ -324,7 +326,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  stopPolling()
+  monitorUnsub?.()
+  monitorUnsub = null
   window.removeEventListener('resize', handleResize)
   cpuChart?.dispose()
   memChart?.dispose()

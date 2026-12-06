@@ -22,12 +22,19 @@ type cpuSample struct {
 	idle  uint64
 }
 
+type netSample struct {
+	rx uint64
+	tx uint64
+	at time.Time
+}
+
 // Collector 维护每个连接复用的 SSH 客户端并解析采集结果。
 type Collector struct {
 	store   *store.Store
 	mu      sync.Mutex
 	clients map[int64]*ssh.Client
 	prevCPU map[int64]cpuSample
+	prevNet map[int64]netSample
 }
 
 // New 创建采集器。
@@ -36,6 +43,7 @@ func New(s *store.Store) *Collector {
 		store:   s,
 		clients: make(map[int64]*ssh.Client),
 		prevCPU: make(map[int64]cpuSample),
+		prevNet: make(map[int64]netSample),
 	}
 }
 
@@ -104,7 +112,7 @@ func (c *Collector) CloseAll() {
 	}
 }
 
-const metricsCmd = `printf '###STAT\n'; head -n1 /proc/stat 2>/dev/null; printf '###MEM\n'; cat /proc/meminfo 2>/dev/null; printf '###DISK\n'; df -Pk / 2>/dev/null | tail -n1; printf '###LOAD\n'; cat /proc/loadavg 2>/dev/null; printf '###UPTIME\n'; cat /proc/uptime 2>/dev/null`
+const metricsCmd = `printf '###STAT\n'; head -n1 /proc/stat 2>/dev/null; printf '###MEM\n'; cat /proc/meminfo 2>/dev/null; printf '###DISK\n'; df -Pk / 2>/dev/null | tail -n1; printf '###LOAD\n'; cat /proc/loadavg 2>/dev/null; printf '###NET\n'; cat /proc/net/dev 2>/dev/null; printf '###UPTIME\n'; cat /proc/uptime 2>/dev/null`
 
 // GetMetrics 采集一次实时指标。
 func (c *Collector) GetMetrics(connectionID int64) (model.ServerMetrics, error) {
@@ -115,7 +123,26 @@ func (c *Collector) GetMetrics(connectionID int64) (model.ServerMetrics, error) 
 	m := parseMetrics(out)
 	m.Timestamp = time.Now().UnixMilli()
 	c.applyCPU(connectionID, &m)
+	c.applyNet(connectionID, &m)
 	return m, nil
+}
+
+func (c *Collector) applyNet(connectionID int64, m *model.ServerMetrics) {
+	now := time.Now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if prev, ok := c.prevNet[connectionID]; ok {
+		elapsed := now.Sub(prev.at).Seconds()
+		if elapsed > 0 {
+			if m.NetRxTotal >= prev.rx {
+				m.NetRxBps = uint64(float64(m.NetRxTotal-prev.rx) / elapsed)
+			}
+			if m.NetTxTotal >= prev.tx {
+				m.NetTxBps = uint64(float64(m.NetTxTotal-prev.tx) / elapsed)
+			}
+		}
+	}
+	c.prevNet[connectionID] = netSample{rx: m.NetRxTotal, tx: m.NetTxTotal, at: now}
 }
 
 func (c *Collector) applyCPU(connectionID int64, m *model.ServerMetrics) {
@@ -199,6 +226,22 @@ func parseMetrics(out string) model.ServerMetrics {
 					m.DiskUsedKB = used
 					m.DiskPercent = round2(float64(used) / float64(total) * 100)
 				}
+			}
+		case "NET":
+			// /proc/net/dev 每行：iface: rx_bytes ... tx_bytes ...
+			for _, line := range lines[1:] {
+				fields := strings.Fields(line)
+				if len(fields) < 10 || !strings.Contains(fields[0], ":") {
+					continue
+				}
+				iface := strings.TrimSuffix(fields[0], ":")
+				if iface == "lo" {
+					continue
+				}
+				rx, _ := strconv.ParseUint(fields[1], 10, 64)
+				tx, _ := strconv.ParseUint(fields[9], 10, 64)
+				m.NetRxTotal += rx
+				m.NetTxTotal += tx
 			}
 		case "LOAD":
 			fields := strings.Fields(lines[1])

@@ -27,6 +27,7 @@ func main() {
 	application.RegisterEvent[model.TerminalData]("terminal:data")
 	application.RegisterEvent[model.TerminalExit]("terminal:exit")
 	application.RegisterEvent[model.UpdateInfo]("update:available")
+	application.RegisterEvent[model.MonitorUpdate]("monitor:metrics")
 
 	db, err := store.New()
 	if err != nil {
@@ -42,6 +43,7 @@ func main() {
 	}
 	terminalManager := terminal.NewManager(emit)
 	collector := monitor.New(db)
+	monitorHub := monitor.NewHub(db, collector, emit)
 	remotePool := remote.New(db)
 
 	app = application.New(application.Options{
@@ -50,7 +52,7 @@ func main() {
 		Services: []application.Service{
 			application.NewService(services.NewConnectionService(db)),
 			application.NewService(services.NewTerminalService(db, terminalManager)),
-			application.NewService(services.NewMonitorService(collector)),
+			application.NewService(services.NewMonitorService(collector, monitorHub)),
 			application.NewService(services.NewFileService(remotePool)),
 			application.NewService(services.NewCommandService(remotePool)),
 			application.NewService(services.NewUpdateService()),
@@ -89,7 +91,11 @@ func main() {
 		})
 	}()
 
+	// 按设置页配置的频率定时采集所有连接并推送给前端。
+	monitorHub.Start()
+
 	runErr := app.Run()
+	monitorHub.Stop()
 	terminalManager.CloseAll()
 	collector.CloseAll()
 	remotePool.CloseAll()

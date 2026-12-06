@@ -1,6 +1,11 @@
 import { reactive } from 'vue'
-import type { Connection, UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
-import { UpdateService } from '../bindings/github.com/sshgo/sshgo-desktop/internal/services'
+import { Events } from '@wailsio/runtime'
+import type {
+  Connection,
+  MonitorUpdate,
+  UpdateInfo,
+} from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import { MonitorService, UpdateService } from '../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 
 export type ViewKey = 'connections' | 'terminal' | 'panel' | 'files' | 'settings'
 
@@ -93,4 +98,42 @@ export async function openOfficialPage() {
   } catch {
     /* 忽略，浏览器打开失败不打扰用户 */
   }
+}
+
+// 监控状态：由后端按「监控刷新频率」定时采集并通过 monitor:metrics 事件推送。
+export const monitorState = reactive<{
+  interval: number
+  updates: Record<number, MonitorUpdate>
+}>({
+  interval: 3,
+  updates: {},
+})
+
+let monitorUnsub: (() => void) | null = null
+
+export function startMonitorListener() {
+  if (monitorUnsub) return
+  monitorUnsub = Events.On('monitor:metrics', (ev: any) => {
+    const update = ev.data as MonitorUpdate
+    if (!update) return
+    monitorState.updates[update.connectionId] = update
+  })
+}
+
+export function stopMonitorListener() {
+  monitorUnsub?.()
+  monitorUnsub = null
+}
+
+export async function loadMonitorInterval() {
+  try {
+    monitorState.interval = await MonitorService.GetMonitorInterval()
+  } catch {
+    /* 读取失败时保留默认 3 秒 */
+  }
+}
+
+export async function setMonitorInterval(seconds: number) {
+  await MonitorService.SetMonitorInterval(seconds)
+  monitorState.interval = seconds
 }

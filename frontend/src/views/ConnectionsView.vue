@@ -3,8 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, VideoPlay, Edit, Delete, Link } from '@element-plus/icons-vue'
 import { ConnectionService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
-import type { Connection } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
-import { connections, openTerminal } from '../store'
+import type { Connection, ServerMetrics } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import { connections, monitorState, openTerminal } from '../store'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -157,6 +157,44 @@ async function remove(c: Connection) {
   }
 }
 
+// 在线 / 离线 / 检测中 / 未监控 四种状态，离线数据由后端事件驱动更新。
+function statusKey(c: Connection): 'online' | 'offline' | 'checking' | 'unknown' {
+  if (monitorState.interval <= 0) return 'unknown'
+  const update = monitorState.updates[c.id]
+  if (!update) return 'checking'
+  return update.online ? 'online' : 'offline'
+}
+
+const statusLabels: Record<string, string> = {
+  online: '在线',
+  offline: '离线',
+  checking: '检测中',
+  unknown: '未监控',
+}
+
+function metricsOf(c: Connection): ServerMetrics | null {
+  const update = monitorState.updates[c.id]
+  return update?.online ? update.metrics : null
+}
+
+function lastOnlineText(c: Connection): string {
+  const at = monitorState.updates[c.id]?.lastOnline
+  if (!at) return '暂无记录'
+  return new Date(at).toLocaleString()
+}
+
+function formatSpeed(bps: number): string {
+  if (bps >= 1024 * 1024) return (bps / 1024 / 1024).toFixed(2) + ' MB/s'
+  if (bps >= 1024) return (bps / 1024).toFixed(1) + ' KB/s'
+  return bps + ' B/s'
+}
+
+function barColor(value: number): string {
+  if (value >= 85) return '#ff6b6b'
+  if (value >= 60) return '#f5c451'
+  return '#4f8cff'
+}
+
 onMounted(load)
 </script>
 
@@ -178,15 +216,73 @@ onMounted(load)
 
     <div v-loading="loading">
       <div v-if="filtered.length" class="conn-grid">
-        <div v-for="c in filtered" :key="c.id" class="conn-card">
+        <div
+          v-for="c in filtered"
+          :key="c.id"
+          class="conn-card"
+          :class="{ dimmed: statusKey(c) !== 'online' }"
+        >
           <div class="conn-card-head">
             <span class="conn-name">{{ c.name }}</span>
+            <span class="status-tag" :class="statusKey(c)">{{ statusLabels[statusKey(c)] }}</span>
+          </div>
+          <div class="conn-addr">{{ c.username }}@{{ c.host }}:{{ c.port }}</div>
+
+          <template v-if="statusKey(c) === 'online' && metricsOf(c)">
+            <div class="metric-bars">
+              <div class="bar-row">
+                <span class="bar-label">CPU</span>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :style="{ width: Math.min(metricsOf(c)!.cpuPercent, 100) + '%', background: barColor(metricsOf(c)!.cpuPercent) }"
+                  ></div>
+                </div>
+                <span class="bar-val">{{ metricsOf(c)!.cpuPercent.toFixed(0) }}%</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-label">内存</span>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :style="{ width: Math.min(metricsOf(c)!.memPercent, 100) + '%', background: barColor(metricsOf(c)!.memPercent) }"
+                  ></div>
+                </div>
+                <span class="bar-val">{{ metricsOf(c)!.memPercent.toFixed(0) }}%</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-label">磁盘</span>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :style="{ width: Math.min(metricsOf(c)!.diskPercent, 100) + '%', background: barColor(metricsOf(c)!.diskPercent) }"
+                  ></div>
+                </div>
+                <span class="bar-val">{{ metricsOf(c)!.diskPercent.toFixed(0) }}%</span>
+              </div>
+            </div>
+            <div class="conn-foot">
+              <span class="foot-item">↑ {{ formatSpeed(metricsOf(c)!.netTxBps) }}</span>
+              <span class="foot-item">↓ {{ formatSpeed(metricsOf(c)!.netRxBps) }}</span>
+              <span class="foot-item">
+                负载 {{ metricsOf(c)!.load1.toFixed(2) }} / {{ metricsOf(c)!.load5.toFixed(2) }} /
+                {{ metricsOf(c)!.load15.toFixed(2) }}
+              </span>
+            </div>
+          </template>
+          <template v-else-if="statusKey(c) === 'offline'">
+            <div class="offline-line">最后在线：{{ lastOnlineText(c) }}</div>
+          </template>
+          <template v-else>
+            <div class="offline-line">
+              {{ statusKey(c) === 'unknown' ? '监控采集已关闭' : '正在检测服务器状态…' }}
+            </div>
+          </template>
+
+          <div class="conn-meta">
             <span class="tag" :class="{ key: c.authType === 'key' }">
               {{ c.authType === 'key' ? '私钥' : '密码' }}
             </span>
-          </div>
-          <div class="conn-addr">{{ c.username }}@{{ c.host }}:{{ c.port }}</div>
-          <div class="conn-meta">
             <span class="tag" style="background: rgba(255,255,255,0.05); color: #9aa6ba; border-color: transparent">
               端口 {{ c.port }}
             </span>
@@ -275,3 +371,95 @@ onMounted(load)
     </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.conn-card.dimmed {
+  opacity: 0.6;
+}
+
+.status-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-tag.online {
+  color: #3fdd8f;
+  background: rgba(63, 221, 143, 0.12);
+  border: 1px solid rgba(63, 221, 143, 0.35);
+}
+
+.status-tag.offline {
+  color: #9aa6ba;
+  background: rgba(154, 166, 186, 0.12);
+  border: 1px solid rgba(154, 166, 186, 0.28);
+}
+
+.status-tag.checking,
+.status-tag.unknown {
+  color: #9aa6ba;
+  background: rgba(154, 166, 186, 0.1);
+  border: 1px solid rgba(154, 166, 186, 0.22);
+}
+
+.metric-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--sshgo-text-dim);
+}
+
+.bar-label {
+  width: 30px;
+  flex-shrink: 0;
+}
+
+.bar-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease, background 0.4s ease;
+}
+
+.bar-val {
+  width: 34px;
+  text-align: right;
+  font-family: Consolas, "Courier New", monospace;
+  flex-shrink: 0;
+}
+
+.conn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11px;
+  color: var(--sshgo-text-dim);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.conn-foot .foot-item {
+  white-space: nowrap;
+}
+
+.offline-line {
+  font-size: 12px;
+  color: var(--sshgo-text-dim);
+}
+</style>

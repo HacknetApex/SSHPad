@@ -15,6 +15,9 @@ import {
   loadAppInfo,
   updateState,
   openOfficialPage,
+  loadMonitorInterval,
+  startMonitorListener,
+  stopMonitorListener,
 } from './store'
 import type { UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 
@@ -33,6 +36,8 @@ onMounted(() => {
   if (saved === 'light') appState.dark = false
   applyTheme()
   loadAppInfo()
+  startMonitorListener()
+  loadMonitorInterval()
   unsubscribe = Events.On('update:available', (ev: any) => {
     const info = ev.data as UpdateInfo
     if (info && info.hasUpdate) {
@@ -44,6 +49,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   unsubscribe?.()
+  stopMonitorListener()
 })
 
 watch(

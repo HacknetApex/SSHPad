@@ -2,9 +2,19 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Link, Moon, Sunny } from '@element-plus/icons-vue'
-import { appInfo, appState, checkUpdate, loadAppInfo, openOfficialPage } from '../store'
+import {
+  appInfo,
+  appState,
+  checkUpdate,
+  loadAppInfo,
+  loadMonitorInterval,
+  monitorState,
+  openOfficialPage,
+  setMonitorInterval,
+} from '../store'
 
 const checking = ref(false)
+const refreshInterval = ref(3)
 
 async function manualCheck() {
   checking.value = true
@@ -20,7 +30,21 @@ async function manualCheck() {
   }
 }
 
-onMounted(loadAppInfo)
+async function onIntervalChange(value: number) {
+  try {
+    await setMonitorInterval(value)
+    ElMessage.success(value > 0 ? `监控刷新频率已设为 ${value} 秒` : '已关闭定时监控采集')
+  } catch (e) {
+    ElMessage.error('保存监控频率失败：' + (e as Error).message)
+    refreshInterval.value = monitorState.interval
+  }
+}
+
+onMounted(async () => {
+  await loadAppInfo()
+  await loadMonitorInterval()
+  refreshInterval.value = monitorState.interval
+})
 </script>
 
 <template>
@@ -66,6 +90,23 @@ onMounted(loadAppInfo)
             </el-icon>
             <el-switch v-model="appState.dark" />
           </div>
+        </div>
+      </section>
+
+      <section class="settings-card card">
+        <div class="card-title">监控</div>
+        <div class="row">
+          <div>
+            <div class="row-label">监控刷新频率</div>
+            <div class="row-desc">后端按该频率定时采集服务器指标并通过事件推送前端，关闭后不再自动采集</div>
+          </div>
+          <el-select v-model="refreshInterval" style="width: 130px" @change="onIntervalChange">
+            <el-option label="1 秒" :value="1" />
+            <el-option label="3 秒" :value="3" />
+            <el-option label="5 秒" :value="5" />
+            <el-option label="10 秒" :value="10" />
+            <el-option label="关闭" :value="0" />
+          </el-select>
         </div>
       </section>
 

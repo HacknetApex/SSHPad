@@ -8,11 +8,22 @@ import (
 // MonitorService 提供服务器监控、进程与服务管理能力。
 type MonitorService struct {
 	collector *monitor.Collector
+	hub       *monitor.Hub
 }
 
 // NewMonitorService 创建监控服务。
-func NewMonitorService(c *monitor.Collector) *MonitorService {
-	return &MonitorService{collector: c}
+func NewMonitorService(c *monitor.Collector, h *monitor.Hub) *MonitorService {
+	return &MonitorService{collector: c, hub: h}
+}
+
+// GetMonitorInterval 返回监控刷新频率（秒），0 表示关闭。
+func (s *MonitorService) GetMonitorInterval() int {
+	return s.hub.Interval()
+}
+
+// SetMonitorInterval 保存监控刷新频率（秒），0 表示关闭。
+func (s *MonitorService) SetMonitorInterval(seconds int) error {
+	return s.hub.SetInterval(seconds)
 }
 
 // GetMetrics 采集一次实时监控指标。

@@ -7,6 +7,7 @@ export type {
     Connection,
     ConnectivityResult,
     FileEntry,
+    MonitorUpdate,
     PanelCommand,
     ProcessInfo,
     QuickCommand,
