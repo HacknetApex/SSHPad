@@ -25,7 +25,9 @@ import type {
 } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import { connections } from '../store'
 
-const selectedId = ref<number | null>(null)
+const props = defineProps<{ connectionId?: number }>()
+
+const selectedId = ref<number | null>(props.connectionId ?? null)
 const tab = ref('files')
 const currentPath = ref('')
 const entries = ref<FileEntry[]>([])
@@ -253,7 +255,10 @@ function formatSize(entry: FileEntry) {
 
 watch(selectedId, onServerChange)
 
-onMounted(loadConnections)
+onMounted(async () => {
+  await loadConnections()
+  if (selectedId.value) await onServerChange()
+})
 </script>
 
 <template>
@@ -263,7 +268,14 @@ onMounted(loadConnections)
         <h2 class="page-title">文件管理</h2>
         <p class="page-subtitle">通过 SFTP 浏览与管理远程文件，并提供常用运维快捷命令</p>
       </div>
-      <el-select v-model="selectedId" placeholder="选择服务器" style="width: 260px" clearable filterable>
+      <el-select
+        v-if="!connectionId"
+        v-model="selectedId"
+        placeholder="选择服务器"
+        style="width: 260px"
+        clearable
+        filterable
+      >
         <el-option v-for="c in connections" :key="c.id" :label="`${c.name}（${c.host}）`" :value="c.id" />
       </el-select>
     </div>

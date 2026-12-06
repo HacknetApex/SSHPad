@@ -1,43 +1,52 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { Events } from '@wailsio/runtime'
-import { Connection, Monitor, DataLine, FolderOpened, Setting, Moon, Sunny } from '@element-plus/icons-vue'
-import ConnectionsView from './views/ConnectionsView.vue'
-import TerminalView from './views/TerminalView.vue'
-import PanelView from './views/PanelView.vue'
-import FilesView from './views/FilesView.vue'
-import SettingsView from './views/SettingsView.vue'
+import { ConnectionService } from '../bindings/github.com/sshgo/sshgo-desktop/internal/services'
+import type { UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import TopTabBar from './components/desktop/TopTabBar.vue'
+import MasterDesktop from './views/desktop/MasterDesktop.vue'
+import ServerDesktop from './views/desktop/ServerDesktop.vue'
 import {
-  appState,
-  navigate,
-  tabs,
   appInfo,
+  connections,
   loadAppInfo,
-  updateState,
-  openOfficialPage,
   loadMonitorInterval,
+  openOfficialPage,
   startMonitorListener,
   stopMonitorListener,
+  updateState,
 } from './store'
-import type { UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import {
+  desktopState,
+  ensureMaster,
+  restoreDesktops,
+  startPersistence,
+  stopPersistence,
+} from './desktop/desktopStore'
+import { applyTheme, themeState } from './themes'
 
 let unsubscribe: (() => void) | null = null
 
-const navItems = [
-  { key: 'connections', label: '连接管理', icon: Connection },
-  { key: 'terminal', label: '终端', icon: Monitor },
-  { key: 'panel', label: '面板', icon: DataLine },
-  { key: 'files', label: '文件管理', icon: FolderOpened },
-  { key: 'settings', label: '设置', icon: Setting },
-] as const
+ensureMaster()
 
-onMounted(() => {
-  const saved = localStorage.getItem('sshgo-theme')
-  if (saved === 'light') appState.dark = false
-  applyTheme()
+async function loadConnections() {
+  try {
+    const list = (await ConnectionService.ListConnections()) ?? []
+    connections.splice(0, connections.length, ...list)
+  } catch {
+    /* 连接加载失败时仍显示主控桌面 */
+  }
+}
+
+onMounted(async () => {
+  applyTheme(themeState.current)
   loadAppInfo()
   startMonitorListener()
   loadMonitorInterval()
+  await loadConnections()
+  restoreDesktops(connections)
+  startPersistence()
+
   unsubscribe = Events.On('update:available', (ev: any) => {
     const info = ev.data as UpdateInfo
     if (info && info.hasUpdate) {
@@ -50,60 +59,22 @@ onMounted(() => {
 onBeforeUnmount(() => {
   unsubscribe?.()
   stopMonitorListener()
+  stopPersistence()
 })
-
-watch(
-  () => appState.dark,
-  () => {
-    applyTheme()
-    localStorage.setItem('sshgo-theme', appState.dark ? 'dark' : 'light')
-  }
-)
-
-function applyTheme() {
-  document.documentElement.classList.toggle('dark', appState.dark)
-}
 </script>
 
 <template>
   <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="logo"><span class="ssh">ssh</span><span class="go">GO</span></div>
-      </div>
-      <nav class="nav">
-        <button
-          v-for="item in navItems"
-          :key="item.key"
-          class="nav-item"
-          :class="{ active: appState.view === item.key }"
-          @click="navigate(item.key)"
-        >
-          <el-icon><component :is="item.icon" /></el-icon>
-          <span>{{ item.label }}</span>
-          <span v-if="item.key === 'terminal' && tabs.length" class="tag" style="margin-left: auto">
-            {{ tabs.length }}
-          </span>
-        </button>
-      </nav>
-      <div class="sidebar-footer">
-        <div style="display: flex; align-items: center; justify-content: space-between">
-          <span style="display: flex; align-items: center; gap: 6px">
-            <el-icon><component :is="appState.dark ? Moon : Sunny" /></el-icon>
-            暗色模式
-          </span>
-          <el-switch v-model="appState.dark" size="small" />
-        </div>
-        <div style="opacity: 0.7">sshGO v{{ appInfo.version }} · 免费开源</div>
-      </div>
-    </aside>
-
+    <TopTabBar />
     <main class="main-area">
-      <ConnectionsView v-show="appState.view === 'connections'" />
-      <TerminalView v-show="appState.view === 'terminal'" />
-      <PanelView v-show="appState.view === 'panel'" />
-      <FilesView v-show="appState.view === 'files'" />
-      <SettingsView v-show="appState.view === 'settings'" />
+      <template v-for="desk in desktopState.desktops" :key="desk.id">
+        <MasterDesktop
+          v-if="desk.connectionId === 0"
+          v-show="desk.id === desktopState.activeId"
+          :desktop="desk"
+        />
+        <ServerDesktop v-else v-show="desk.id === desktopState.activeId" :desktop="desk" />
+      </template>
     </main>
 
     <el-dialog v-model="updateState.visible" title="发现新版本" width="540px">
@@ -130,26 +101,26 @@ function applyTheme() {
 
 .update-line {
   margin: 0 0 12px;
-  color: #8b95a8;
+  color: var(--sshgo-text-dim);
 }
 
 .update-line strong {
-  color: #e6eaf2;
+  color: var(--sshgo-text);
 }
 
 .update-line .arrow {
   margin: 0 6px;
-  color: #4f8cff;
+  color: var(--sshgo-primary);
 }
 
 .update-notes {
-  background: #0b0e14;
-  border: 1px solid #2a3342;
+  background: var(--sshgo-bg);
+  border: 1px solid var(--sshgo-border);
   border-radius: 8px;
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.7;
-  color: #c9d3e3;
+  color: var(--sshgo-text);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 300px;

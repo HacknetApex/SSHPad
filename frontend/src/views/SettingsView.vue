@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Refresh, Link, Moon, Sunny } from '@element-plus/icons-vue'
+import { Refresh, Link } from '@element-plus/icons-vue'
 import {
   appInfo,
-  appState,
   checkUpdate,
   loadAppInfo,
   loadMonitorInterval,
@@ -12,6 +11,7 @@ import {
   openOfficialPage,
   setMonitorInterval,
 } from '../store'
+import { applyTheme, themeState, themes } from '../themes'
 
 const checking = ref(false)
 const refreshInterval = ref(3)
@@ -78,18 +78,25 @@ onMounted(async () => {
       </section>
 
       <section class="settings-card card">
-        <div class="card-title">外观</div>
-        <div class="row">
-          <div>
-            <div class="row-label">暗色模式</div>
-            <div class="row-desc">切换应用的深色 / 浅色主题</div>
-          </div>
-          <div class="theme-toggle">
-            <el-icon :color="appState.dark ? '#9cc0ff' : '#f5c451'">
-              <component :is="appState.dark ? Moon : Sunny" />
-            </el-icon>
-            <el-switch v-model="appState.dark" />
-          </div>
+        <div class="card-title">桌面外观</div>
+        <div class="theme-grid">
+          <button
+            v-for="t in themes"
+            :key="t.key"
+            type="button"
+            class="theme-card"
+            :class="{ active: themeState.current === t.key }"
+            @click="applyTheme(t.key)"
+          >
+            <span class="theme-preview" :style="{ background: t.wallpaper }">
+              <span class="swatch" :style="{ background: t.vars['--sshgo-panel'] }"></span>
+              <span
+                class="swatch primary"
+                :style="{ background: t.vars['--sshgo-primary'] }"
+              ></span>
+            </span>
+            <span class="theme-name">{{ t.name }}</span>
+          </button>
         </div>
       </section>
 
@@ -174,6 +181,60 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   font-size: 18px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--sshgo-border);
+  background: var(--sshgo-panel-soft);
+  cursor: pointer;
+  color: var(--sshgo-text);
+}
+
+.theme-card.active {
+  border-color: var(--sshgo-primary);
+  box-shadow: inset 0 0 0 1px var(--sshgo-primary);
+}
+
+.theme-preview {
+  position: relative;
+  display: block;
+  height: 62px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(127, 127, 127, 0.2);
+}
+
+.theme-preview .swatch {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  width: 46px;
+  height: 28px;
+  border-radius: 5px;
+  border: 1px solid rgba(127, 127, 127, 0.28);
+}
+
+.theme-preview .swatch.primary {
+  left: 24px;
+  top: 26px;
+  width: 30px;
+  height: 18px;
+}
+
+.theme-name {
+  font-size: 12px;
+  text-align: center;
 }
 
 .about-text {

@@ -23,7 +23,9 @@ echarts.use([LineChart, GaugeChart, GridComponent, TooltipComponent, CanvasRende
 
 const POINTS = 60
 
-const selectedId = ref<number | null>(null)
+const props = defineProps<{ connectionId?: number }>()
+
+const selectedId = ref<number | null>(props.connectionId ?? null)
 const metrics = ref<ServerMetrics | null>(null)
 const info = ref<SystemInfo | null>(null)
 const processes = ref<ProcessInfo[]>([])
@@ -323,6 +325,7 @@ onMounted(async () => {
   } catch {
     /* 忽略 */
   }
+  if (selectedId.value) await onServerChange()
 })
 
 onBeforeUnmount(() => {
@@ -345,6 +348,7 @@ onBeforeUnmount(() => {
       </div>
       <div style="display: flex; gap: 10px; align-items: center">
         <el-select
+          v-if="!connectionId"
           v-model="selectedId"
           placeholder="选择服务器"
           style="width: 260px"

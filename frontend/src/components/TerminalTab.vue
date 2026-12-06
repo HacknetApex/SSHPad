@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { Events } from '@wailsio/runtime'
 import { ElMessage } from 'element-plus'
 import { TerminalService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { TerminalTabState } from '../store'
+import { uiFlags } from '../desktop/desktopStore'
+import { currentTheme, themeState } from '../themes'
 
 const props = defineProps<{ tab: TerminalTabState }>()
 const emit = defineEmits<{ (e: 'exit'): void }>()
@@ -21,25 +23,13 @@ let resizeTimer: number | undefined
 const pending: Array<{ sessionId: string; data: string }> = []
 
 function theme() {
-  return {
-    background: '#0b0e14',
-    foreground: '#d7dce5',
-    cursor: '#4f8cff',
-    selectionBackground: 'rgba(79,140,255,0.35)',
-    black: '#1c2230',
-    red: '#ff6b6b',
-    green: '#3fdd8f',
-    yellow: '#f5c451',
-    blue: '#4f8cff',
-    magenta: '#c792ea',
-    cyan: '#22d3ee',
-    white: '#d7dce5',
-    brightBlack: '#5b6578',
-  }
+  return currentTheme().terminal
 }
 
 function handleResize() {
   if (!fitAddon) return
+  // 拖拽/缩放窗口期间禁止 fit，避免内容错位与卡顿。
+  if (uiFlags.interacting) return
   window.clearTimeout(resizeTimer)
   resizeTimer = window.setTimeout(() => {
     fitAddon?.fit()
@@ -125,8 +115,13 @@ onMounted(() => {
 
   setupClipboard()
   window.addEventListener('resize', handleResize)
+  window.addEventListener('sshgo:window-interact-end', handleResize)
   resizeObserver = new ResizeObserver(handleResize)
   if (host.value) resizeObserver.observe(host.value)
+
+  watch(themeState, () => {
+    if (term) term.options.theme = theme()
+  })
 
   requestAnimationFrame(() => {
     fitAddon?.fit()
@@ -137,6 +132,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.clearTimeout(resizeTimer)
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('sshgo:window-interact-end', handleResize)
   resizeObserver?.disconnect()
   unsubData?.()
   unsubExit?.()

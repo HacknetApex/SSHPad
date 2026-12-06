@@ -7,8 +7,6 @@ import '@xterm/xterm/css/xterm.css'
 import './styles/main.css'
 import App from './App.vue'
 
-document.documentElement.classList.add('dark')
-
 const app = createApp(App)
 app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')

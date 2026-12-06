@@ -4,7 +4,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Refresh, VideoPlay, Edit, Delete, Link } from '@element-plus/icons-vue'
 import { ConnectionService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { Connection, ServerMetrics } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
-import { connections, monitorState, openTerminal } from '../store'
+import { connections, monitorState } from '../store'
+import { openDesktop } from '../desktop/desktopStore'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -288,7 +289,7 @@ onMounted(load)
             </span>
           </div>
           <div class="conn-actions">
-            <el-button type="primary" size="small" :icon="VideoPlay" @click="openTerminal(c)">连接</el-button>
+            <el-button type="primary" size="small" :icon="VideoPlay" @click="openDesktop(c)">打开桌面</el-button>
             <el-button size="small" :icon="Edit" @click="openEdit(c)">编辑</el-button>
             <el-button size="small" type="danger" plain :icon="Delete" @click="remove(c)">删除</el-button>
           </div>
