@@ -70,8 +70,8 @@ onMounted(async () => {
         </div>
         <div class="row">
           <div>
-            <div class="row-label">官网更新页</div>
-            <div class="row-desc">发现新版本时可在系统浏览器中查看更新详情</div>
+            <div class="row-label">自动更新</div>
+            <div class="row-desc">发现新版本后可自动下载安装包并覆盖升级，保留原安装路径与数据</div>
           </div>
           <el-button :icon="Link" @click="openOfficialPage">前往官网</el-button>
         </div>

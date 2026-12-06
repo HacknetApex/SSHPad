@@ -18,9 +18,20 @@ export const connections = reactive<Connection[]>([])
 
 export const appInfo = reactive({ name: 'sshGO', version: '', officialUrl: '' })
 
-export const updateState = reactive<{ visible: boolean; info: UpdateInfo | null }>({
+export const updateState = reactive<{
+  visible: boolean
+  info: UpdateInfo | null
+  downloading: boolean
+  percent: number
+  downloaded: number
+  total: number
+}>({
   visible: false,
   info: null,
+  downloading: false,
+  percent: 0,
+  downloaded: 0,
+  total: 0,
 })
 
 let appInfoLoaded = false
@@ -48,6 +59,21 @@ export async function checkUpdate(): Promise<{ ok: boolean; hasUpdate: boolean; 
     return { ok: true, hasUpdate: info.hasUpdate }
   } catch (e) {
     return { ok: false, hasUpdate: false, message: (e as Error).message }
+  }
+}
+
+/** 下载更新包并自动启动安装程序，安装完成后 sshGO 会自动重新启动。 */
+export async function downloadAndInstallUpdate() {
+  updateState.downloading = true
+  updateState.percent = 0
+  updateState.downloaded = 0
+  updateState.total = 0
+  try {
+    const path = await UpdateService.DownloadUpdate()
+    await UpdateService.InstallUpdate(path)
+    updateState.visible = false
+  } finally {
+    updateState.downloading = false
   }
 }
 

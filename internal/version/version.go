@@ -10,7 +10,10 @@ const (
 	AppName = "sshGO"
 
 	// UpdateCheckURL 版本更新检查接口。
-	UpdateCheckURL = "https://apicheckupdate.ctxcode.cn/APILinkingBridge"
+	UpdateCheckURL = "https://apicheckupdate.ctxcode.cn/sshGO"
+
+	// UpdateDownloadURL 最新安装包下载地址。
+	UpdateDownloadURL = "https://apicheckupdate.ctxcode.cn/sshGO/exedownload/"
 
 	// OfficialUpdateURL 官网更新页地址。
 	OfficialUpdateURL = "https://sshgo.ctxcode.cn"

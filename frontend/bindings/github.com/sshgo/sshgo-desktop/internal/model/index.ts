@@ -37,6 +37,7 @@ export type {
     TerminalExit,
     TrashItem,
     UpdateInfo,
+    UpdateProgress,
     VolumeInfo,
     WebServerInfo
 } from "./models.js";

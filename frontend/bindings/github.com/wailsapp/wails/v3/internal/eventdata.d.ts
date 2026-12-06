@@ -17,6 +17,7 @@ declare module "@wailsio/runtime" {
             "terminal:data": model$0.TerminalData;
             "terminal:exit": model$0.TerminalExit;
             "update:available": model$0.UpdateInfo;
+            "update:progress": model$0.UpdateProgress;
         }
     }
 }

@@ -11,9 +11,9 @@ import ServerDesktop from './views/desktop/ServerDesktop.vue'
 import {
   appInfo,
   connections,
+  downloadAndInstallUpdate,
   loadAppInfo,
   loadMonitorInterval,
-  openOfficialPage,
   startMonitorListener,
   stopMonitorListener,
   updateState,
@@ -28,6 +28,22 @@ import {
 import { applyTheme, themeState } from './themes'
 
 let unsubscribe: (() => void) | null = null
+let unsubscribeProgress: (() => void) | null = null
+
+function formatSize(bytes: number) {
+  if (!bytes || bytes < 0) return '未知'
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB'
+  return Math.round(bytes / 1024) + ' KB'
+}
+
+async function startUpdate() {
+  try {
+    await downloadAndInstallUpdate()
+    ElMessage.success('更新包已下载，正在启动安装程序…')
+  } catch (e) {
+    ElMessage.error('更新失败：' + (e as Error).message)
+  }
+}
 
 async function loadConnections() {
   try {
@@ -57,10 +73,18 @@ onMounted(async () => {
       updateState.visible = true
     }
   })
+
+  unsubscribeProgress = Events.On('update:progress', (ev: any) => {
+    const p = ev.data as { percent: number; downloaded: number; total: number }
+    updateState.percent = p?.percent ?? 0
+    updateState.downloaded = p?.downloaded ?? 0
+    updateState.total = p?.total ?? 0
+  })
 })
 
 onBeforeUnmount(() => {
   unsubscribe?.()
+  unsubscribeProgress?.()
   stopMonitorListener()
   stopPersistence()
 })
@@ -89,10 +113,23 @@ onBeforeUnmount(() => {
           最新版本 <strong>v{{ updateState.info?.version }}</strong>
         </p>
         <div class="update-notes">{{ updateState.info?.notes || '本次更新暂无说明' }}</div>
+        <div v-if="updateState.downloading" class="update-progress">
+          <el-progress
+            :percentage="updateState.percent < 0 ? 0 : updateState.percent"
+            :indeterminate="updateState.percent < 0"
+            :stroke-width="10"
+            striped
+          />
+          <div class="update-progress-text">
+            正在下载更新包 {{ formatSize(updateState.downloaded) }} / {{ formatSize(updateState.total) }}
+          </div>
+        </div>
       </div>
       <template #footer>
-        <el-button @click="updateState.visible = false">稍后再说</el-button>
-        <el-button type="primary" @click="openOfficialPage">前往官网更新</el-button>
+        <el-button :disabled="updateState.downloading" @click="updateState.visible = false">稍后再说</el-button>
+        <el-button type="primary" :loading="updateState.downloading" @click="startUpdate">
+          {{ updateState.downloading ? '正在下载…' : '下载并安装更新' }}
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -115,6 +152,16 @@ onBeforeUnmount(() => {
 .update-line .arrow {
   margin: 0 6px;
   color: var(--sshgo-primary);
+}
+
+.update-progress {
+  margin-top: 14px;
+}
+
+.update-progress-text {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--sshgo-text-dim);
 }
 
 .update-notes {

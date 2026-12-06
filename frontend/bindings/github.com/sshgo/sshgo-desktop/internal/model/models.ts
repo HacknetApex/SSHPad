@@ -405,6 +405,15 @@ export interface UpdateInfo {
 }
 
 /**
+ * UpdateProgress 更新包下载进度。
+ */
+export interface UpdateProgress {
+    "percent": number;
+    "downloaded": number;
+    "total": number;
+}
+
+/**
  * VolumeInfo Docker 卷信息。
  */
 export interface VolumeInfo {

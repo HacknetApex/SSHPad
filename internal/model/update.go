@@ -10,6 +10,13 @@ type UpdateInfo struct {
 	OfficialURL    string `json:"officialUrl"`
 }
 
+// UpdateProgress 更新包下载进度。
+type UpdateProgress struct {
+	Percent    int   `json:"percent"`
+	Downloaded int64 `json:"downloaded"`
+	Total      int64 `json:"total"`
+}
+
 // AppInfo 应用基础信息。
 type AppInfo struct {
 	Name        string `json:"name"`

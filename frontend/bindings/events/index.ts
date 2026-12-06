@@ -33,3 +33,8 @@ export const TerminalExit = "terminal:exit";
  */
 export const UpdateAvailable = "update:available";
 
+/**
+ * Name of the custom event "update:progress".
+ */
+export const UpdateProgress = "update:progress";
+

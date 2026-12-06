@@ -29,6 +29,7 @@ func main() {
 	application.RegisterEvent[model.UpdateInfo]("update:available")
 	application.RegisterEvent[model.MonitorUpdate]("monitor:metrics")
 	application.RegisterEvent[model.StreamEvent]("docker:stream")
+	application.RegisterEvent[model.UpdateProgress]("update:progress")
 
 	db, err := store.New()
 	if err != nil {
@@ -71,7 +72,7 @@ func main() {
 			application.NewService(systemService),
 			application.NewService(appService),
 			application.NewService(utilsService),
-			application.NewService(services.NewUpdateService()),
+			application.NewService(services.NewUpdateService(emit)),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -95,7 +96,7 @@ func main() {
 	go func() {
 		time.Sleep(3 * time.Second)
 		remoteVersion, notes, err := update.Check()
-		if err != nil || !update.IsNewer(remoteVersion, version.Version) {
+		if err != nil || !update.HasUpdate(remoteVersion) {
 			return
 		}
 		app.Event.Emit("update:available", model.UpdateInfo{
