@@ -9,6 +9,11 @@ export type WindowKind =
   | 'recycle'
   | 'website'
   | 'docker'
+  | 'appcenter'
+  | 'licenses'
+  | 'database'
+  | 'utils'
+  | 'taskmanager'
 
 export interface Rect {
   x: number

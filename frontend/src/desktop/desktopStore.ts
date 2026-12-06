@@ -3,10 +3,18 @@ import type { Connection } from '../../bindings/github.com/sshgo/sshgo-desktop/i
 import type { DesktopState, Rect, WindowKind, WindowState } from './types'
 import { readLayout, saveLayout } from './persistence'
 
+export type HomeSection = 'machines' | 'commands' | 'batch' | 'settings' | 'help'
+
 export const desktopState = reactive({
   desktops: [] as DesktopState[],
-  activeId: 'master',
+  activeId: '',
   z: 30,
+})
+
+/** 首页（连接列表）状态：active 为 true 时展示首页，否则展示当前主机桌面。 */
+export const homeState = reactive({
+  active: true,
+  section: 'machines' as HomeSection,
 })
 
 /** 窗口拖拽/缩放期间置为 true，终端等组件据此暂停 fit。 */
@@ -31,32 +39,28 @@ const defaults: Record<WindowKind, { title: string; w: number; h: number }> = {
   quickcommands: { title: '快捷命令', w: 820, h: 560 },
   thispc: { title: '此电脑', w: 900, h: 620 },
   recycle: { title: '回收站', w: 840, h: 560 },
-  website: { title: '网站管理', w: 1000, h: 660 },
+  website: { title: '网站搭建', w: 1000, h: 660 },
   docker: { title: 'Docker', w: 1020, h: 680 },
+  appcenter: { title: '应用中心', w: 1000, h: 680 },
+  licenses: { title: '授权应用', w: 900, h: 600 },
+  database: { title: '数据库', w: 1000, h: 660 },
+  utils: { title: '实用工具', w: 920, h: 620 },
+  taskmanager: { title: '任务管理器', w: 940, h: 640 },
 }
 
-export function masterDesktop(): DesktopState {
-  ensureMaster()
-  return desktopState.desktops[0]
+export function hasDesktops(): boolean {
+  return desktopState.desktops.length > 0
 }
 
-export function ensureMaster() {
-  if (desktopState.desktops.some((d) => d.connectionId === 0)) return
-  desktopState.desktops.unshift({
-    id: 'master',
-    connectionId: 0,
-    title: '主控桌面',
-    host: '本地',
-    username: '',
-    windows: [],
-  })
+export function activeDesktop(): DesktopState | null {
+  return desktopState.desktops.find((d) => d.id === desktopState.activeId) ?? null
 }
 
 export function openDesktop(conn: Connection): DesktopState {
-  ensureMaster()
   const existing = desktopState.desktops.find((d) => d.connectionId === conn.id)
   if (existing) {
     desktopState.activeId = existing.id
+    homeState.active = false
     return existing
   }
   const desktop: DesktopState = {
@@ -69,29 +73,41 @@ export function openDesktop(conn: Connection): DesktopState {
   }
   desktopState.desktops.push(desktop)
   desktopState.activeId = desktop.id
+  homeState.active = false
   return desktop
 }
 
 export function closeDesktop(id: string) {
-  if (id === 'master') return
   const index = desktopState.desktops.findIndex((d) => d.id === id)
   if (index < 0) return
   desktopState.desktops.splice(index, 1)
   if (desktopState.activeId === id) {
     const neighbor = desktopState.desktops[index - 1] ?? desktopState.desktops[index]
-    desktopState.activeId = neighbor ? neighbor.id : 'master'
+    desktopState.activeId = neighbor ? neighbor.id : ''
+    if (!neighbor) homeState.active = true
+  }
+  if (desktopState.desktops.length === 0) {
+    desktopState.activeId = ''
+    homeState.active = true
   }
 }
 
 export function activateDesktop(id: string) {
   if (desktopState.desktops.some((d) => d.id === id)) {
     desktopState.activeId = id
+    homeState.active = false
   }
 }
 
-export function activeDesktop(): DesktopState {
-  ensureMaster()
-  return desktopState.desktops.find((d) => d.id === desktopState.activeId) ?? desktopState.desktops[0]
+/** 返回首页连接列表，同时保留所有主机桌面与终端会话。 */
+export function goHome(section?: HomeSection) {
+  homeState.active = true
+  if (section) homeState.section = section
+}
+
+export function setHomeSection(section: HomeSection) {
+  homeState.active = true
+  homeState.section = section
 }
 
 function clampRect(rect: Rect): Rect {
@@ -132,6 +148,18 @@ export function openWindow(
   }
   desktop.windows.push(win)
   return win
+}
+
+/** 打开或聚焦某个应用窗口，供 Dock 与开始菜单使用。 */
+export function launchApp(desktopId: string, kind: WindowKind) {
+  const desktop = desktopState.desktops.find((d) => d.id === desktopId)
+  if (!desktop) return
+  const existing = desktop.windows.find((w) => w.kind === kind)
+  if (existing) {
+    focusWindow(desktopId, existing.id)
+    return
+  }
+  openWindow(desktopId, kind)
 }
 
 export function closeWindow(desktopId: string, windowId: string) {
@@ -186,24 +214,21 @@ export function commitRect(desktopId: string, windowId: string, rect: Rect) {
 }
 
 export function restoreDesktops(connections: Connection[]): number {
-  ensureMaster()
   const saved = readLayout()
   if (!saved) return 0
   const byId = new Map(connections.map((c) => [c.id, c]))
   let skipped = 0
   for (const savedDesktop of saved.desktops) {
-    let desktop: DesktopState | undefined
     if (savedDesktop.connectionId === 0) {
-      desktop = desktopState.desktops.find((d) => d.id === 'master')
-    } else {
-      const conn = byId.get(savedDesktop.connectionId)
-      if (!conn) {
-        skipped++
-        continue
-      }
-      desktop = openDesktop(conn)
+      // 旧版本的主控桌面不再恢复。
+      continue
     }
-    if (!desktop) continue
+    const conn = byId.get(savedDesktop.connectionId)
+    if (!conn) {
+      skipped++
+      continue
+    }
+    const desktop = openDesktop(conn)
     desktop.windows = savedDesktop.windows.map((w) => ({
       ...w,
       id: nextWindowId(),
@@ -215,12 +240,18 @@ export function restoreDesktops(connections: Connection[]): number {
   const target = saved.activeId
     ? desktopState.desktops.find((d) => d.id === saved.activeId)
     : undefined
-  desktopState.activeId = target ? target.id : 'master'
-  if (!desktopState.desktops.some((d) => d.id === desktopState.activeId)) {
-    desktopState.activeId = 'master'
+  desktopState.activeId = target ? target.id : desktopState.desktops[0]?.id ?? ''
+  homeState.active = saved.home ?? !target
+  if (desktopState.desktops.length === 0) {
+    homeState.active = true
+    desktopState.activeId = ''
   }
-  saveLayout(desktopState.desktops, desktopState.activeId)
+  persist()
   return skipped
+}
+
+function persist() {
+  saveLayout(desktopState.desktops, desktopState.activeId, homeState.active)
 }
 
 let stopWatch: (() => void) | null = null
@@ -229,12 +260,10 @@ let saveTimer: number | undefined
 export function startPersistence() {
   if (stopWatch) return
   stopWatch = watch(
-    desktopState,
+    [desktopState, () => homeState.active],
     () => {
       window.clearTimeout(saveTimer)
-      saveTimer = window.setTimeout(() => {
-        saveLayout(desktopState.desktops, desktopState.activeId)
-      }, 300)
+      saveTimer = window.setTimeout(persist, 300)
     },
     { deep: true }
   )

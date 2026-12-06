@@ -14,6 +14,11 @@ export const windowRegistry: Partial<Record<WindowKind, Component>> = {
   quickcommands: defineAsyncComponent(() => import('../windows/QuickCommandsWindow.vue')),
   website: defineAsyncComponent(() => import('../windows/WebsiteWindow.vue')),
   docker: defineAsyncComponent(() => import('../windows/DockerWindow.vue')),
+  appcenter: PlaceholderWindow,
+  licenses: PlaceholderWindow,
+  database: PlaceholderWindow,
+  utils: PlaceholderWindow,
+  taskmanager: PlaceholderWindow,
 }
 
 export function windowComponent(kind: WindowKind): Component {

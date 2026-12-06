@@ -172,6 +172,16 @@ export interface PanelCommand {
 }
 
 /**
+ * PortInfo 远端监听端口信息。
+ */
+export interface PortInfo {
+    "protocol": string;
+    "address": string;
+    "port": number;
+    "process": string;
+}
+
+/**
  * PrivilegeInfo 远程账号的系统管理权限。
  */
 export interface PrivilegeInfo {
@@ -192,6 +202,14 @@ export interface ProcessInfo {
     "mem": number;
     "rssKb": number;
     "command": string;
+}
+
+/**
+ * ProxyStatus 远端代理环境变量状态。
+ */
+export interface ProxyStatus {
+    "enabled": boolean;
+    "detail": string;
 }
 
 /**
@@ -236,6 +254,15 @@ export interface ServiceInfo {
     "name": string;
     "active": string;
     "enabled": string;
+}
+
+/**
+ * SessionConnectResult 真实 SSH 会话建立结果。
+ */
+export interface SessionConnectResult {
+    "latencyMs": number;
+    "user": string;
+    "host": string;
 }
 
 /**

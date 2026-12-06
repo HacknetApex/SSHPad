@@ -5,7 +5,8 @@ import { ElMessage } from 'element-plus'
 import { ConnectionService } from '../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import TopTabBar from './components/desktop/TopTabBar.vue'
-import MasterDesktop from './views/desktop/MasterDesktop.vue'
+import ConnectionLogDialog from './components/desktop/ConnectionLogDialog.vue'
+import HomeView from './views/HomeView.vue'
 import ServerDesktop from './views/desktop/ServerDesktop.vue'
 import {
   appInfo,
@@ -19,7 +20,7 @@ import {
 } from './store'
 import {
   desktopState,
-  ensureMaster,
+  homeState,
   restoreDesktops,
   startPersistence,
   stopPersistence,
@@ -27,8 +28,6 @@ import {
 import { applyTheme, themeState } from './themes'
 
 let unsubscribe: (() => void) | null = null
-
-ensureMaster()
 
 async function loadConnections() {
   try {
@@ -69,17 +68,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="app-shell">
-    <TopTabBar />
+    <TopTabBar v-if="desktopState.desktops.length" />
     <main class="main-area">
-      <template v-for="desk in desktopState.desktops" :key="desk.id">
-        <MasterDesktop
-          v-if="desk.connectionId === 0"
-          v-show="desk.id === desktopState.activeId"
-          :desktop="desk"
-        />
-        <ServerDesktop v-else v-show="desk.id === desktopState.activeId" :desktop="desk" />
-      </template>
+      <HomeView v-show="homeState.active || !desktopState.desktops.length" />
+      <ServerDesktop
+        v-for="desk in desktopState.desktops"
+        v-show="!homeState.active && desk.id === desktopState.activeId"
+        :key="desk.id"
+        :desktop="desk"
+      />
     </main>
+
+    <ConnectionLogDialog />
 
     <el-dialog v-model="updateState.visible" title="发现新版本" width="540px">
       <div class="update-body">

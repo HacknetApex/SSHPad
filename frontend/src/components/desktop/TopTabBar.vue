@@ -8,12 +8,19 @@ import {
   activateDesktop,
   closeDesktop,
   desktopState,
-  masterDesktop,
-  openWindow,
+  goHome,
+  homeState,
+  setHomeSection,
 } from '../../desktop/desktopStore'
 import ServerPicker from './ServerPicker.vue'
+import { startConnect } from '../../desktop/connectFlow'
+import type { Connection as ConnectionModel } from '../../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 
 const pickerVisible = ref(false)
+
+function onPick(conn: ConnectionModel) {
+  startConnect(conn)
+}
 
 function onThemeChange(key: string) {
   applyTheme(key)
@@ -38,15 +45,14 @@ async function onClose(id: string, title: string) {
 }
 
 function openSettings() {
-  const master = masterDesktop()
-  activateDesktop(master.id)
-  openWindow(master.id, 'settings')
+  setHomeSection('settings')
 }
 
 function cycleDesktop(dir: number) {
   const list = desktopState.desktops
   if (list.length < 2) return
-  const index = list.findIndex((d) => d.id === desktopState.activeId)
+  let index = list.findIndex((d) => d.id === desktopState.activeId)
+  if (index < 0) index = dir > 0 ? -1 : 0
   activateDesktop(list[(index + dir + list.length) % list.length].id)
 }
 
@@ -58,8 +64,9 @@ function onKeydown(e: KeyboardEvent) {
     pickerVisible.value = true
   } else if (key === 'w') {
     e.preventDefault()
+    if (homeState.active) return
     const active = desktopState.desktops.find((d) => d.id === desktopState.activeId)
-    if (active && active.connectionId) onClose(active.id, active.title)
+    if (active) onClose(active.id, active.title)
   } else if (key === 'tab') {
     e.preventDefault()
     cycleDesktop(e.shiftKey ? -1 : 1)
@@ -78,22 +85,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <div class="tab-strip">
       <button
+        class="session-tab home-tab"
+        :class="{ active: homeState.active }"
+        type="button"
+        @click="goHome('machines')"
+      >
+        <span class="session-dot home"></span>
+        <span class="session-title">sshGO 首页</span>
+      </button>
+      <button
         v-for="desk in desktopState.desktops"
         :key="desk.id"
         class="session-tab"
-        :class="{ active: desk.id === desktopState.activeId }"
+        :class="{ active: !homeState.active && desk.id === desktopState.activeId }"
         type="button"
         @click="activateDesktop(desk.id)"
       >
-        <span v-if="desk.connectionId" class="session-dot" :class="{ online: isOnline(desk.connectionId) }"></span>
-        <span v-else class="session-dot home"></span>
+        <span class="session-dot" :class="{ online: isOnline(desk.connectionId) }"></span>
         <span class="session-title">{{ desk.title }}</span>
-        <span
-          v-if="desk.connectionId"
-          class="session-close"
-          title="关闭桌面"
-          @click.stop="onClose(desk.id, desk.title)"
-        >
+        <span class="session-close" title="关闭桌面" @click.stop="onClose(desk.id, desk.title)">
           <el-icon><Close /></el-icon>
         </span>
       </button>
@@ -116,7 +126,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </button>
     </div>
 
-    <ServerPicker v-model="pickerVisible" />
+    <ServerPicker v-model="pickerVisible" @select="onPick" />
   </header>
 </template>
 

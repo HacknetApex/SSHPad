@@ -14,6 +14,8 @@ export interface SavedDesktop {
 export interface SavedLayout {
   desktops: SavedDesktop[]
   activeId: string
+  /** 上次是否停留在首页。旧版本没有该字段时按 activeId 推断。 */
+  home?: boolean
 }
 
 function sanitizeWindow(win: WindowState): SavedWindow {
@@ -36,9 +38,10 @@ function sanitizeWindow(win: WindowState): SavedWindow {
   }
 }
 
-export function saveLayout(desktops: DesktopState[], activeId: string) {
+export function saveLayout(desktops: DesktopState[], activeId: string, home: boolean) {
   const data: SavedLayout = {
     activeId,
+    home,
     desktops: desktops.map((d) => ({
       connectionId: d.connectionId,
       windows: d.windows.map(sanitizeWindow),

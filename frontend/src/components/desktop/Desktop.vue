@@ -1,74 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import {
-  Box,
-  Connection,
-  DataLine,
-  Delete,
-  FolderOpened,
-  Monitor,
-  Operation,
-  Platform,
-  Plus,
-  Promotion,
-  Setting,
-} from '@element-plus/icons-vue'
-import type { Component } from 'vue'
-import type { Connection as ConnectionModel } from '../../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
+import { computed } from 'vue'
 import { monitorState } from '../../store'
-import { openDesktop, openWindow } from '../../desktop/desktopStore'
+import { openWindow } from '../../desktop/desktopStore'
 import { windowRegistry } from '../../desktop/registry'
-import type { DesktopState, WindowKind } from '../../desktop/types'
+import { desktopApps } from '../../desktop/apps'
+import type { DesktopApp } from '../../desktop/apps'
+import type { DesktopState } from '../../desktop/types'
 import DesktopIcon from './DesktopIcon.vue'
 import WindowFrame from './WindowFrame.vue'
 import Taskbar from './Taskbar.vue'
-import ServerPicker from './ServerPicker.vue'
 
 const props = defineProps<{ desktop: DesktopState }>()
 
-interface IconItem {
-  key: WindowKind | 'new-session'
-  label: string
-  icon: Component
-}
+const icons = desktopApps
 
-const masterIcons: IconItem[] = [
-  { key: 'connections', label: '连接管理', icon: Connection },
-  { key: 'settings', label: '设置', icon: Setting },
-  { key: 'new-session', label: '新建会话', icon: Plus },
-]
-
-const serverIcons: IconItem[] = [
-  { key: 'thispc', label: '此电脑', icon: Monitor },
-  { key: 'recycle', label: '回收站', icon: Delete },
-  { key: 'website', label: '网站管理', icon: Promotion },
-  { key: 'docker', label: 'Docker', icon: Box },
-  { key: 'monitor', label: '服务器监控', icon: DataLine },
-  { key: 'files', label: '文件管理', icon: FolderOpened },
-  { key: 'terminal', label: '终端', icon: Platform },
-  { key: 'quickcommands', label: '快捷命令', icon: Operation },
-]
-
-const icons = computed(() => (props.desktop.connectionId === 0 ? masterIcons : serverIcons))
-
-function enabled(item: IconItem) {
-  if (item.key === 'new-session') return true
-  return !!windowRegistry[item.key]
-}
-
-const pickerVisible = ref(false)
-
-function onIconOpen(item: IconItem) {
-  if (!enabled(item)) return
-  if (item.key === 'new-session') {
-    pickerVisible.value = true
-    return
-  }
-  openWindow(props.desktop.id, item.key)
-}
-
-function onPick(conn: ConnectionModel) {
-  openDesktop(conn)
+function onIconOpen(app: DesktopApp) {
+  openWindow(props.desktop.id, app.key)
 }
 
 const serverUpdate = computed(() => monitorState.updates[props.desktop.connectionId])
@@ -84,12 +31,11 @@ const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : nul
         :key="item.key"
         :label="item.label"
         :icon="item.icon"
-        :disabled="!enabled(item)"
         @open="onIconOpen(item)"
       />
     </div>
 
-    <div v-if="desktop.connectionId" class="server-badge">
+    <div class="server-badge">
       <div class="badge-head">
         <span class="badge-dot" :class="{ online }"></span>
         <span class="badge-name">{{ desktop.title }}</span>
@@ -111,7 +57,12 @@ const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : nul
         :win="win"
         :desktop="desktop"
       >
-        <component :is="windowRegistry[win.kind] ?? undefined" v-if="windowRegistry[win.kind]" :win="win" :desktop="desktop" />
+        <component
+          :is="windowRegistry[win.kind] ?? undefined"
+          v-if="windowRegistry[win.kind]"
+          :win="win"
+          :desktop="desktop"
+        />
         <div v-else class="window-placeholder">
           <div class="big">◌</div>
           <div>{{ win.title }} 功能开发中</div>
@@ -120,8 +71,6 @@ const metrics = computed(() => (online.value ? serverUpdate.value?.metrics : nul
     </div>
 
     <Taskbar :desktop="desktop" />
-
-    <ServerPicker v-model="pickerVisible" @select="onPick" />
   </div>
 </template>
 
@@ -214,7 +163,7 @@ html:not(.dark) .server-badge {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 46px;
+  bottom: 64px;
   z-index: 2;
   pointer-events: none;
 }

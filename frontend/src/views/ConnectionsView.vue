@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, Refresh, VideoPlay, Edit, Delete, Link } from '@element-plus/icons-vue'
+import { Plus, Search, Refresh, VideoPlay, Edit, Delete, Link, Upload } from '@element-plus/icons-vue'
 import { ConnectionService } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { Connection, ServerMetrics } from '../../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import { connections, monitorState } from '../store'
-import { openDesktop } from '../desktop/desktopStore'
+import { startConnect } from '../desktop/connectFlow'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -190,6 +190,10 @@ function formatSpeed(bps: number): string {
   return bps + ' B/s'
 }
 
+function notReady(name: string) {
+  ElMessage.info(`${name}功能将在后续版本提供`)
+}
+
 function barColor(value: number): string {
   if (value >= 85) return '#ff6b6b'
   if (value >= 60) return '#f5c451'
@@ -206,12 +210,15 @@ onMounted(load)
         <h2 class="page-title">连接管理</h2>
         <p class="page-subtitle">保存与管理 SSH 服务器连接，保存前会自动进行连通性检测</p>
       </div>
-      <div style="display: flex; gap: 10px; align-items: center">
-        <el-input v-model="query" placeholder="搜索名称 / 主机 / 用户" clearable style="width: 240px">
+      <div class="conn-toolbar">
+        <el-button :icon="Plus" @click="openCreate">添加机器</el-button>
+        <el-button :icon="Plus" @click="notReady('批量添加机器')">批量添加</el-button>
+        <el-button :icon="Upload" @click="notReady('导入导出')">导入导出</el-button>
+        <el-button :icon="VideoPlay" @click="notReady('批量执行命令')">批量执行</el-button>
+        <el-input v-model="query" placeholder="搜索名称 / 主机 / 用户" clearable style="width: 220px">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-button :icon="Refresh" circle @click="load" />
-        <el-button type="primary" :icon="Plus" @click="openCreate">新建连接</el-button>
       </div>
     </div>
 
@@ -220,8 +227,9 @@ onMounted(load)
         <div
           v-for="c in filtered"
           :key="c.id"
-          class="conn-card"
+          class="conn-card clickable"
           :class="{ dimmed: statusKey(c) !== 'online' }"
+          @click="startConnect(c)"
         >
           <div class="conn-card-head">
             <span class="conn-name">{{ c.name }}</span>
@@ -288,8 +296,8 @@ onMounted(load)
               端口 {{ c.port }}
             </span>
           </div>
-          <div class="conn-actions">
-            <el-button type="primary" size="small" :icon="VideoPlay" @click="openDesktop(c)">打开桌面</el-button>
+          <div class="conn-actions" @click.stop>
+            <el-button type="primary" size="small" :icon="VideoPlay" @click="startConnect(c)">打开桌面</el-button>
             <el-button size="small" :icon="Edit" @click="openEdit(c)">编辑</el-button>
             <el-button size="small" type="danger" plain :icon="Delete" @click="remove(c)">删除</el-button>
           </div>
@@ -374,6 +382,18 @@ onMounted(load)
 </template>
 
 <style scoped>
+.conn-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.conn-card.clickable {
+  cursor: pointer;
+}
+
 .conn-card.dimmed {
   opacity: 0.6;
 }
