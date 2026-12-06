@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Close, Plus, Setting } from '@element-plus/icons-vue'
 import { themeState, themes, applyTheme } from '../../themes'
@@ -42,6 +42,32 @@ function openSettings() {
   activateDesktop(master.id)
   openWindow(master.id, 'settings')
 }
+
+function cycleDesktop(dir: number) {
+  const list = desktopState.desktops
+  if (list.length < 2) return
+  const index = list.findIndex((d) => d.id === desktopState.activeId)
+  activateDesktop(list[(index + dir + list.length) % list.length].id)
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey)) return
+  const key = e.key.toLowerCase()
+  if (key === 't') {
+    e.preventDefault()
+    pickerVisible.value = true
+  } else if (key === 'w') {
+    e.preventDefault()
+    const active = desktopState.desktops.find((d) => d.id === desktopState.activeId)
+    if (active && active.connectionId) onClose(active.id, active.title)
+  } else if (key === 'tab') {
+    e.preventDefault()
+    cycleDesktop(e.shiftKey ? -1 : 1)
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>

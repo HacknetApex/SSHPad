@@ -185,15 +185,25 @@ export function commitRect(desktopId: string, windowId: string, rect: Rect) {
   win.h = rect.h
 }
 
-export function restoreDesktops(connections: Connection[]) {
+export function restoreDesktops(connections: Connection[]): number {
   ensureMaster()
   const saved = readLayout()
-  if (!saved) return
+  if (!saved) return 0
   const byId = new Map(connections.map((c) => [c.id, c]))
+  let skipped = 0
   for (const savedDesktop of saved.desktops) {
-    const conn = byId.get(savedDesktop.connectionId)
-    if (!conn) continue
-    const desktop = openDesktop(conn)
+    let desktop: DesktopState | undefined
+    if (savedDesktop.connectionId === 0) {
+      desktop = desktopState.desktops.find((d) => d.id === 'master')
+    } else {
+      const conn = byId.get(savedDesktop.connectionId)
+      if (!conn) {
+        skipped++
+        continue
+      }
+      desktop = openDesktop(conn)
+    }
+    if (!desktop) continue
     desktop.windows = savedDesktop.windows.map((w) => ({
       ...w,
       id: nextWindowId(),
@@ -209,6 +219,8 @@ export function restoreDesktops(connections: Connection[]) {
   if (!desktopState.desktops.some((d) => d.id === desktopState.activeId)) {
     desktopState.activeId = 'master'
   }
+  saveLayout(desktopState.desktops, desktopState.activeId)
+  return skipped
 }
 
 let stopWatch: (() => void) | null = null

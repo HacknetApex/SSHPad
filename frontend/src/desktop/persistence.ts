@@ -39,12 +39,10 @@ function sanitizeWindow(win: WindowState): SavedWindow {
 export function saveLayout(desktops: DesktopState[], activeId: string) {
   const data: SavedLayout = {
     activeId,
-    desktops: desktops
-      .filter((d) => d.connectionId > 0)
-      .map((d) => ({
-        connectionId: d.connectionId,
-        windows: d.windows.map(sanitizeWindow),
-      })),
+    desktops: desktops.map((d) => ({
+      connectionId: d.connectionId,
+      windows: d.windows.map(sanitizeWindow),
+    })),
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))

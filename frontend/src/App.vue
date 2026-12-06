@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import { Events } from '@wailsio/runtime'
+import { ElMessage } from 'element-plus'
 import { ConnectionService } from '../bindings/github.com/sshgo/sshgo-desktop/internal/services'
 import type { UpdateInfo } from '../bindings/github.com/sshgo/sshgo-desktop/internal/model/models'
 import TopTabBar from './components/desktop/TopTabBar.vue'
@@ -44,7 +45,10 @@ onMounted(async () => {
   startMonitorListener()
   loadMonitorInterval()
   await loadConnections()
-  restoreDesktops(connections)
+  const skipped = restoreDesktops(connections)
+  if (skipped > 0) {
+    ElMessage.warning(`已移除 ${skipped} 个连接已删除的桌面`)
+  }
   startPersistence()
 
   unsubscribe = Events.On('update:available', (ev: any) => {
