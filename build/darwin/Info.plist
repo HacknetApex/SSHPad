@@ -1,0 +1,29 @@
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+    <dict>
+        <key>CFBundlePackageType</key>
+            <string>APPL</string>
+        <key>CFBundleName</key>
+            <string>sshGO</string>
+        <key>CFBundleExecutable</key>
+            <string>sshgo.exe</string>
+        <key>CFBundleIdentifier</key>
+            <string>io.github.sshgo</string>
+        <key>CFBundleVersion</key>
+            <string>26.12.6</string>
+        <key>CFBundleGetInfoString</key>
+            <string>sshGO</string>
+        <key>CFBundleShortVersionString</key>
+            <string>26.12.6</string>
+        <key>CFBundleIconFile</key>
+            <string>icons</string>
+        <key>CFBundleIconName</key>
+            <string>appicon</string>
+        <key>LSMinimumSystemVersion</key>
+            <string>12.0.0</string>
+        <key>NSHighResolutionCapable</key>
+            <string>true</string>
+        <key>NSHumanReadableCopyright</key>
+            <string>© 2026 sshGO</string>
+    </dict>
+</plist>

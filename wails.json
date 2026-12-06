@@ -1,0 +1,13 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "sshGO",
+  "outputfilename": "sshGO",
+  "productName": "sshGO",
+  "productVersion": "26.12.6",
+  "info": {
+    "companyName": "sshGO",
+    "productName": "sshGO",
+    "productVersion": "26.12.6",
+    "comments": "sshGO"
+  }
+}

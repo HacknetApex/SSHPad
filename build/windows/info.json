@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "26.12.6",
+		"product_version": "26.12.6"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "26.12.6",
+			"ProductVersion": "26.12.6",
+			"CompanyName": "sshGO",
+			"FileDescription": "sshGO - 免费开源的 Windows SSH 管理与运维面板",
+			"LegalCopyright": "© 2026 sshGO",
+			"ProductName": "sshGO",
+			"Comments": "sshGO"
+		}
+	}
+}

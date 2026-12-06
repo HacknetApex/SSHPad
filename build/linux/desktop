@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=sshGO
+Comment=sshGO - 免费开源的 Windows SSH 管理与运维面板
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/sshgo.exe %u
+Terminal=false
+Type=Application
+Icon=sshgo.exe
+Categories=Utility;
+StartupWMClass=sshgo.exe
+
+ 

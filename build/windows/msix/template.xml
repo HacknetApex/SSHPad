@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MsixPackagingToolTemplate
+    xmlns="http://schemas.microsoft.com/msix/packaging/msixpackagingtool/template/2022">
+    <Settings
+        AllowTelemetry="false"
+        ApplyACLsToPackageFiles="true"
+        GenerateCommandLineFile="true"
+        AllowPromptForPassword="false">
+    </Settings>
+    <Installer
+        Path="sshgo.exe"
+        Arguments=""
+        InstallLocation="C:\Program Files\sshGO\sshGO">
+    </Installer>
+    <PackageInformation
+        PackageName="sshGO"
+        PackageDisplayName="sshGO"
+        PublisherName="CN=sshGO"
+        PublisherDisplayName="sshGO"
+        Version="26.12.6.0"
+        PackageDescription="sshGO - 免费开源的 Windows SSH 管理与运维面板">
+        <Capabilities>
+            <Capability Name="runFullTrust" />
+            
+        </Capabilities>
+        <Applications>
+            <Application
+                Id="io.github.sshgo"
+                Description="sshGO - 免费开源的 Windows SSH 管理与运维面板"
+                DisplayName="sshGO"
+                ExecutableName="sshgo.exe"
+                EntryPoint="Windows.FullTrustApplication">
+                
+            </Application>
+        </Applications>
+        <Resources>
+            <Resource Language="en-us" />
+        </Resources>
+        <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+        </Dependencies>
+        <Properties>
+            <Framework>false</Framework>
+            <DisplayName>sshGO</DisplayName>
+            <PublisherDisplayName>sshGO</PublisherDisplayName>
+            <Description>sshGO - 免费开源的 Windows SSH 管理与运维面板</Description>
+            <Logo>Assets\AppIcon.png</Logo>
+        </Properties>
+    </PackageInformation>
+    <SaveLocation PackagePath="sshgo.msix" />
+    <PackageIntegrity>
+        <CertificatePath></CertificatePath>
+    </PackageIntegrity>
+</MsixPackagingToolTemplate>
