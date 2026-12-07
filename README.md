@@ -4,14 +4,14 @@
 >
 > Free, open-source SSH manager and server operations panel for Windows.
 
+[![Download](https://img.shields.io/badge/Download-sshGO%2026.12.6-3FDD8F?style=for-the-badge)](https://github.com/HacknetApex/sshGO/releases/latest)
+
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8)
 ![Wails](https://img.shields.io/badge/Wails-v3-DF0000)
 ![Vue](https://img.shields.io/badge/Vue-3-42B883)
 ![Version](https://img.shields.io/badge/version-26.12.6-4F8CFF)
 ![License](https://img.shields.io/badge/license-MIT-3FDD8F)
-
-[简体中文](#简体中文) | [English](#english)
 
 ---
 
@@ -65,7 +65,8 @@ sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板
 
 ### 下载与安装
 
-- 安装包下载：<https://apicheckupdate.ctxcode.cn/sshGO/exedownload/>
+- GitHub 下载：<https://github.com/HacknetApex/sshGO/releases/latest>
+- 安装包直链：<https://apicheckupdate.ctxcode.cn/sshGO/exedownload/>
 - 官网：<https://sshgo.ctxcode.cn>
 - 系统要求：Windows 10 / 11（x64），需要 WebView2 运行时（Windows 11 默认自带）
 
@@ -190,6 +191,7 @@ Every SSH connection is established directly from your machine to the target ser
 
 ### Download and installation
 
+- GitHub Releases: <https://github.com/HacknetApex/sshGO/releases/latest>
 - Installer: <https://apicheckupdate.ctxcode.cn/sshGO/exedownload/>
 - Website: <https://sshgo.ctxcode.cn>
 - Requirements: Windows 10 / 11 (x64) with the WebView2 runtime (included in Windows 11)
