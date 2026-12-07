@@ -5,13 +5,13 @@ version: '3'
 
 # This information is used to generate the build assets.
 info:
-  companyName: "sshGO" # The name of the company
-  productName: "sshGO" # The name of the application
-  productIdentifier: "io.github.sshgo" # The unique product identifier
-  description: "sshGO - 免费开源的 Windows SSH 管理与运维面板" # The application description
-  copyright: "(c) 2026, sshGO" # Copyright text
-  comments: "sshGO" # Comments
-  version: "26.12.6" # The application version
+  companyName: "SSHPad" # The name of the company
+  productName: "SSHPad" # The name of the application
+  productIdentifier: "io.github.hacknetapex.sshpad" # The unique product identifier
+  description: "SSHPad - 免费开源的 Windows SSH 管理与运维面板" # The application description
+  copyright: "(c) 2026, SSHPad" # Copyright text
+  comments: "SSHPad" # Comments
+  version: "26.12.7" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
   #                               # If not set and Assets.car exists, defaults to "appicon"

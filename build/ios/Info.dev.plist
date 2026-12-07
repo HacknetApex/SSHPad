@@ -7,9 +7,9 @@
     <key>CFBundleIdentifier</key>
     <string>io.github.sshgo.dev</string>
     <key>CFBundleName</key>
-    <string>sshGO (Dev)</string>
+    <string>SSHPad (Dev)</string>
     <key>CFBundleDisplayName</key>
-    <string>sshGO (Dev)</string>
+    <string>SSHPad (Dev)</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -51,11 +51,11 @@
     <true/>
     
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026 sshGO</string>
+    <string>© 2026 SSHPad</string>
     
     
     <key>CFBundleGetInfoString</key>
-    <string>sshGO</string>
+    <string>SSHPad</string>
     
 </dict>
 </plist>

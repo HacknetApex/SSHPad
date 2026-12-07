@@ -18,7 +18,7 @@ func ValidDomain(domain string) bool {
 
 var invalidFileChars = regexp.MustCompile(`[^a-zA-Z0-9.-]`)
 
-// ConfigPath 返回 sshGO 为指定域名生成的 Nginx 配置文件路径。
+// ConfigPath 返回 SSHPad 为指定域名生成的 Nginx 配置文件路径。
 func ConfigPath(domain string) string {
 	return "/etc/nginx/conf.d/sshgo-" + invalidFileChars.ReplaceAllString(domain, "_") + ".conf"
 }
@@ -36,8 +36,8 @@ func RenderSiteConfig(spec model.SiteSpec) string {
     }
 `, socket)
 	}
-	return fmt.Sprintf(`# managed-by: sshGO
-# 由 sshGO 生成于 %s
+	return fmt.Sprintf(`# managed-by: SSHPad
+# 由 SSHPad 生成于 %s
 server {
     listen 80;
     listen [::]:80;
@@ -68,7 +68,7 @@ func ParseSite(configPath, content string) model.SiteInfo {
 		Name:       strings.TrimSuffix(fileBase(configPath), ".conf"),
 		ConfigPath: configPath,
 		Enabled:    true,
-		Managed:    strings.Contains(content, "managed-by: sshGO"),
+		Managed:    strings.Contains(content, "managed-by: SSHPad"),
 		Domains:    []string{},
 		SSL:        listenSSLPattern.MatchString(content) || sslCertPattern.MatchString(content),
 	}

@@ -54,9 +54,9 @@ async function prepare(conn: Connection) {
     const proxy = await SessionService.ProxyStatus(conn.id)
     push(proxy.enabled ? `检测到代理：${proxy.detail}` : '未检测到代理配置', 'ok')
 
-    push('检查 sshGO 版本...')
+    push('检查 SSHPad 版本...')
     await loadAppInfo()
-    push(`sshGO v${appInfo.version || '未知'}`, 'ok')
+    push(`SSHPad v${appInfo.version || '未知'}`, 'ok')
 
     push('获取端口…')
     const ports = (await SessionService.ListeningPorts(conn.id)) ?? []

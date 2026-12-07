@@ -16,7 +16,7 @@ export interface TerminalTabState {
 
 export const connections = reactive<Connection[]>([])
 
-export const appInfo = reactive({ name: 'sshGO', version: '', officialUrl: '' })
+export const appInfo = reactive({ name: 'SSHPad', version: '', officialUrl: '' })
 
 export const updateState = reactive<{
   visible: boolean
@@ -62,7 +62,7 @@ export async function checkUpdate(): Promise<{ ok: boolean; hasUpdate: boolean; 
   }
 }
 
-/** 下载更新包并自动启动安装程序，安装完成后 sshGO 会自动重新启动。 */
+/** 下载更新包并自动启动安装程序，安装完成后 SSHPad 会自动重新启动。 */
 export async function downloadAndInstallUpdate() {
   updateState.downloading = true
   updateState.percent = 0

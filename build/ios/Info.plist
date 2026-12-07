@@ -7,9 +7,9 @@
     <key>CFBundleIdentifier</key>
     <string>io.github.sshgo</string>
     <key>CFBundleName</key>
-    <string>sshGO</string>
+    <string>SSHPad</string>
     <key>CFBundleDisplayName</key>
-    <string>sshGO</string>
+    <string>SSHPad</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -49,11 +49,11 @@
     
     
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026 sshGO</string>
+    <string>© 2026 SSHPad</string>
     
     
     <key>CFBundleGetInfoString</key>
-    <string>sshGO</string>
+    <string>SSHPad</string>
     
     <!--
       Privacy usage descriptions. iOS hard-crashes (and the App Store rejects the

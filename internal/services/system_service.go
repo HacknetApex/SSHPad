@@ -94,7 +94,7 @@ func (s *SystemService) SetDNS(connectionID int64, servers []string) (string, er
 	}
 
 	var content strings.Builder
-	content.WriteString("# Managed by sshGO\n")
+	content.WriteString("# Managed by SSHPad\n")
 	for _, server := range clean {
 		content.WriteString("nameserver " + server + "\n")
 	}

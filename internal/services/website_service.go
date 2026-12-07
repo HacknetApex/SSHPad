@@ -237,14 +237,14 @@ func (s *WebsiteService) CreateSite(connectionID int64, spec model.SiteSpec) (mo
 	return model.CommandResult{Output: strings.Join(outputs, "\n"), ExitCode: 0}, nil
 }
 
-// DeleteSite 删除由 sshGO 创建的站点配置。
+// DeleteSite 删除由 SSHPad 创建的站点配置。
 func (s *WebsiteService) DeleteSite(connectionID int64, configPath string) (model.CommandResult, error) {
 	content, err := s.files.ReadFileText(connectionID, configPath)
 	if err != nil {
 		return model.CommandResult{}, fmt.Errorf("读取配置失败：%w", err)
 	}
-	if !strings.Contains(content, "managed-by: sshGO") {
-		return model.CommandResult{}, fmt.Errorf("仅允许删除由 sshGO 创建的站点配置")
+	if !strings.Contains(content, "managed-by: SSHPad") {
+		return model.CommandResult{}, fmt.Errorf("仅允许删除由 SSHPad 创建的站点配置")
 	}
 	priv := detectPrivilege(s.pool, connectionID)
 	if !priv.CanManage {

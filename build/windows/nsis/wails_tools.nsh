@@ -5,19 +5,19 @@
 !include "FileFunc.nsh"
 
 !ifndef INFO_PROJECTNAME
-    !define INFO_PROJECTNAME "sshGO"
+    !define INFO_PROJECTNAME "SSHPad"
 !endif
 !ifndef INFO_COMPANYNAME
-    !define INFO_COMPANYNAME "sshGO"
+    !define INFO_COMPANYNAME "SSHPad"
 !endif
 !ifndef INFO_PRODUCTNAME
-    !define INFO_PRODUCTNAME "sshGO"
+    !define INFO_PRODUCTNAME "SSHPad"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "26.12.6"
+    !define INFO_PRODUCTVERSION "26.12.7"
 !endif
 !ifndef INFO_COPYRIGHT
-    !define INFO_COPYRIGHT "© 2026 sshGO"
+    !define INFO_COPYRIGHT "© 2026 SSHPad"
 !endif
 !ifndef PRODUCT_EXECUTABLE
     !define PRODUCT_EXECUTABLE "${INFO_PROJECTNAME}.exe"

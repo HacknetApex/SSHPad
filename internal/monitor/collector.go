@@ -1,4 +1,4 @@
-﻿// Package monitor 通过 SSH 采集服务器指标、进程与服务信息。
+// Package monitor 通过 SSH 采集服务器指标、进程与服务信息。
 package monitor
 
 import (

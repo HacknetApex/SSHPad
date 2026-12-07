@@ -36,7 +36,7 @@ export function GetAppInfo(): $CancellablePromise<model$0.AppInfo> {
 }
 
 /**
- * InstallUpdate 在后台启动安装包完成覆盖升级，安装到原路径后重新启动 sshGO。
+ * InstallUpdate 在后台启动安装包完成覆盖升级，安装到原路径后重新启动 SSHPad。
  * NSIS 安装包会在原安装目录上直接覆盖旧文件，等同于卸载旧版本后安装新版本，
  * 同时保留原有安装路径与本地数据。
  */

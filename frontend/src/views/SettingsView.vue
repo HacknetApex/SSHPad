@@ -62,7 +62,7 @@ onMounted(async () => {
         <div class="row">
           <div>
             <div class="row-label">当前版本</div>
-            <div class="row-desc">sshGO v{{ appInfo.version || '26.12.6' }}</div>
+            <div class="row-desc">SSHPad v{{ appInfo.version || '26.12.7' }}</div>
           </div>
           <el-button type="primary" :icon="Refresh" :loading="checking" @click="manualCheck">
             手动检查更新
@@ -118,17 +118,17 @@ onMounted(async () => {
       </section>
 
       <section class="settings-card card">
-        <div class="card-title">关于 sshGO</div>
+        <div class="card-title">关于 SSHPad</div>
         <div class="about-text">
           <p>
-            sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板，本地直连目标服务器，
+            SSHPad 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板，本地直连目标服务器，
             不经过任何中转，连接数量不设上限，无需登录账号。
           </p>
           <p class="disclaimer">
-            sshGO 是独立开源项目，与极目 / GMSSH / 宝塔面板 / 1Panel 及其所属公司无任何关联，
+            SSHPad 是独立开源项目，与极目 / GMSSH / 宝塔面板 / 1Panel 及其所属公司无任何关联，
             也未获得其授权或背书。
           </p>
-          <p class="copyright">版本 v{{ appInfo.version || '26.12.6' }} · © 2026 sshGO</p>
+          <p class="copyright">版本 v{{ appInfo.version || '26.12.7' }} · © 2026 SSHPad</p>
         </div>
       </section>
     </div>

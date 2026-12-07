@@ -1,17 +1,17 @@
 {
 	"fixed": {
-		"file_version": "26.12.6",
-		"product_version": "26.12.6"
+		"file_version": "26.12.7",
+		"product_version": "26.12.7"
 	},
 	"info": {
 		"0409": {
-			"FileVersion": "26.12.6",
-			"ProductVersion": "26.12.6",
-			"CompanyName": "sshGO",
-			"FileDescription": "sshGO - 免费开源的 Windows SSH 管理与运维面板",
-			"LegalCopyright": "© 2026 sshGO",
-			"ProductName": "sshGO",
-			"Comments": "sshGO"
+			"FileVersion": "26.12.7",
+			"ProductVersion": "26.12.7",
+			"CompanyName": "SSHPad",
+			"FileDescription": "SSHPad - 免费开源的 Windows SSH 管理与运维面板",
+			"LegalCopyright": "© 2026 SSHPad",
+			"ProductName": "SSHPad",
+			"Comments": "SSHPad"
 		}
 	}
 }

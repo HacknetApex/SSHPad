@@ -4,7 +4,7 @@
         <key>CFBundlePackageType</key>
             <string>APPL</string>
         <key>CFBundleName</key>
-            <string>sshGO</string>
+            <string>SSHPad</string>
         <key>CFBundleExecutable</key>
             <string>sshgo.exe</string>
         <key>CFBundleIdentifier</key>
@@ -12,7 +12,7 @@
         <key>CFBundleVersion</key>
             <string>26.12.6</string>
         <key>CFBundleGetInfoString</key>
-            <string>sshGO</string>
+            <string>SSHPad</string>
         <key>CFBundleShortVersionString</key>
             <string>26.12.6</string>
         <key>CFBundleIconFile</key>
@@ -24,7 +24,7 @@
         <key>NSHighResolutionCapable</key>
             <string>true</string>
         <key>NSHumanReadableCopyright</key>
-            <string>© 2026 sshGO</string>
+            <string>© 2026 SSHPad</string>
         <key>NSAppTransportSecurity</key>
         <dict>
             <key>NSAllowsLocalNetworking</key>

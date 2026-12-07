@@ -57,8 +57,8 @@ func main() {
 	utilsService := services.NewUtilsService(remotePool)
 
 	app = application.New(application.Options{
-		Name:        "sshGO",
-		Description: "sshGO - 免费开源的 Windows SSH 管理与运维面板",
+		Name:        "SSHPad",
+		Description: "SSHPad - 免费开源的 Windows SSH 管理与运维面板",
 		Services: []application.Service{
 			application.NewService(services.NewConnectionService(db)),
 			application.NewService(services.NewTerminalService(db, terminalManager)),
@@ -83,7 +83,7 @@ func main() {
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "sshGO",
+		Title:            "SSHPad",
 		Width:            1280,
 		Height:           820,
 		MinWidth:         960,
@@ -96,7 +96,7 @@ func main() {
 	go func() {
 		time.Sleep(3 * time.Second)
 		remoteVersion, notes, err := update.Check()
-		if err != nil || !update.HasUpdate(remoteVersion) {
+		if err != nil || !update.IsNewer(remoteVersion, version.Version) {
 			return
 		}
 		app.Event.Emit("update:available", model.UpdateInfo{

@@ -52,11 +52,6 @@ func CheckFromURL(url string) (string, string, error) {
 	return strings.TrimSpace(payload.Version), payload.Notes, nil
 }
 
-// HasUpdate 判断远端版本与当前版本是否不一致（版本号对不上即需要更新）。
-func HasUpdate(remote string) bool {
-	return strings.TrimSpace(remote) != "" && strings.TrimSpace(remote) != version.Version
-}
-
 // IsNewer 判断 remote 版本是否高于 local，按“年.月.日”逐段数值比较。
 func IsNewer(remote, local string) bool {
 	return compare(remote, local) > 0

@@ -48,7 +48,7 @@ func appDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(base, "sshGO")
+	dir := filepath.Join(base, "SSHPad")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}

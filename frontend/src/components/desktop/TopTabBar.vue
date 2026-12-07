@@ -73,8 +73,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 <template>
   <header class="top-bar">
-    <div class="brand" title="sshGO">
-      <span class="logo"><span class="ssh">ssh</span><span class="go">GO</span></span>
+    <div class="brand" title="SSHPad">
+      <span class="logo"><span class="ssh">SSH</span><span class="pad">Pad</span></span>
     </div>
 
     <div class="tab-strip">
@@ -84,7 +84,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         type="button"
         @click="goHome('machines')"
       >
-        <span class="session-title">sshGO 首页</span>
+        <span class="session-title">SSHPad 首页</span>
       </button>
       <button
         v-for="desk in desktopState.desktops"
@@ -147,7 +147,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--sshgo-text);
 }
 
-.brand .go {
+.brand .pad {
   background: linear-gradient(135deg, var(--sshgo-primary), var(--sshgo-accent));
   -webkit-background-clip: text;
   background-clip: text;

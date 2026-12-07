@@ -9,14 +9,14 @@
   
   <Identity 
     Name="io.github.sshgo"
-    Publisher="CN=sshGO"
+    Publisher="CN=SSHPad"
     Version="26.12.6.0"
     ProcessorArchitecture="x64" />
   
   <Properties>
-    <DisplayName>sshGO</DisplayName>
-    <PublisherDisplayName>sshGO</PublisherDisplayName>
-    <Description>sshGO - 免费开源的 Windows SSH 管理与运维面板</Description>
+    <DisplayName>SSHPad</DisplayName>
+    <PublisherDisplayName>SSHPad</PublisherDisplayName>
+    <Description>SSHPad - 免费开源的 Windows SSH 管理与运维面板</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   
@@ -31,8 +31,8 @@
   <Applications>
     <Application Id="io.github.sshgo" Executable="sshgo.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="sshGO"
-        Description="sshGO - 免费开源的 Windows SSH 管理与运维面板"
+        DisplayName="SSHPad"
+        Description="SSHPad - 免费开源的 Windows SSH 管理与运维面板"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

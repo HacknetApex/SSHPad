@@ -36,7 +36,7 @@ export function CreateSite(connectionID: number, spec: model$0.SiteSpec): $Cance
 }
 
 /**
- * DeleteSite 删除由 sshGO 创建的站点配置。
+ * DeleteSite 删除由 SSHPad 创建的站点配置。
  */
 export function DeleteSite(connectionID: number, configPath: string): $CancellablePromise<model$0.CommandResult> {
     return $Call.ByID(1418903265, connectionID, configPath);

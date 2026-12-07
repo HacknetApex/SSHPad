@@ -1,4 +1,4 @@
-// Package model 定义 sshGO 的核心数据结构。
+// Package model 定义 SSHPad 的核心数据结构。
 package model
 
 // Connection 表示一个保存的 SSH 连接配置。

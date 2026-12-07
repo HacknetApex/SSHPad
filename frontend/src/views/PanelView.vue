@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
 
         <el-tab-pane label="面板安装" name="panel">
           <p style="color: #8b95a8; font-size: 13px; margin-top: 0">
-            以下命令仅供参考，sshGO 不会代为执行，请在终端中自行确认后运行。
+            以下命令仅供参考，SSHPad 不会代为执行，请在终端中自行确认后运行。
           </p>
           <div v-for="p in panels" :key="p.name" class="panel-item card">
             <div class="panel-head">

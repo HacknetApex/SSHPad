@@ -62,7 +62,7 @@ const placeholder = computed(() => {
     case 'help':
       return {
         title: '帮助文档',
-        desc: 'sshGO 免费开源，本地直连 SSH 服务器，不经过任何中转，也不需要登录账号。',
+        desc: 'SSHPad 免费开源，本地直连 SSH 服务器，不经过任何中转，也不需要登录账号。',
       }
     default:
       return null
@@ -74,7 +74,7 @@ const placeholder = computed(() => {
   <div class="home-view">
     <aside class="home-sidebar">
       <div class="home-brand">
-        <span class="logo"><span class="ssh">ssh</span><span class="go">GO</span></span>
+        <span class="logo"><span class="ssh">SSH</span><span class="pad">Pad</span></span>
         <span class="brand-sub">免费开源 SSH 面板</span>
       </div>
 
@@ -124,7 +124,7 @@ const placeholder = computed(() => {
         >
           <el-option v-for="t in themes" :key="t.key" :label="t.name" :value="t.key" />
         </el-select>
-        <span class="version">v{{ appInfo.version || '26.12.6' }} · 免费开源</span>
+        <span class="version">v{{ appInfo.version || '26.12.7' }} · 免费开源</span>
       </div>
     </aside>
 
@@ -178,7 +178,7 @@ const placeholder = computed(() => {
   color: var(--sshgo-text);
 }
 
-.home-brand .go {
+.home-brand .pad {
   background: linear-gradient(135deg, var(--sshgo-primary), var(--sshgo-accent));
   -webkit-background-clip: text;
   background-clip: text;

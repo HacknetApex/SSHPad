@@ -26,7 +26,7 @@ function backHome() {
       <div class="start-head">
         <div class="avatar">S</div>
         <div class="head-text">
-          <div class="name">sshGO</div>
+          <div class="name">SSHPad</div>
           <div class="host">{{ desktop.username }}@{{ desktop.host }}</div>
         </div>
       </div>
@@ -64,7 +64,7 @@ function backHome() {
           <el-icon><House /></el-icon>
           <span>返回首页</span>
         </button>
-        <span class="foot-meta">v{{ appInfo.version || '26.12.6' }} · 免费开源</span>
+        <span class="foot-meta">v{{ appInfo.version || '26.12.7' }} · 免费开源</span>
       </div>
     </div>
   </div>

@@ -10,15 +10,15 @@
     <Installer
         Path="sshgo.exe"
         Arguments=""
-        InstallLocation="C:\Program Files\sshGO\sshGO">
+        InstallLocation="C:\Program Files\SSHPad\SSHPad">
     </Installer>
     <PackageInformation
-        PackageName="sshGO"
-        PackageDisplayName="sshGO"
-        PublisherName="CN=sshGO"
-        PublisherDisplayName="sshGO"
+        PackageName="SSHPad"
+        PackageDisplayName="SSHPad"
+        PublisherName="CN=SSHPad"
+        PublisherDisplayName="SSHPad"
         Version="26.12.6.0"
-        PackageDescription="sshGO - 免费开源的 Windows SSH 管理与运维面板">
+        PackageDescription="SSHPad - 免费开源的 Windows SSH 管理与运维面板">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
@@ -26,8 +26,8 @@
         <Applications>
             <Application
                 Id="io.github.sshgo"
-                Description="sshGO - 免费开源的 Windows SSH 管理与运维面板"
-                DisplayName="sshGO"
+                Description="SSHPad - 免费开源的 Windows SSH 管理与运维面板"
+                DisplayName="SSHPad"
                 ExecutableName="sshgo.exe"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,9 +41,9 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>sshGO</DisplayName>
-            <PublisherDisplayName>sshGO</PublisherDisplayName>
-            <Description>sshGO - 免费开源的 Windows SSH 管理与运维面板</Description>
+            <DisplayName>SSHPad</DisplayName>
+            <PublisherDisplayName>SSHPad</PublisherDisplayName>
+            <Description>SSHPad - 免费开源的 Windows SSH 管理与运维面板</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>

@@ -204,7 +204,7 @@ onMounted(load)
       <el-table-column label="来源" width="90">
         <template #default="{ row }">
           <el-tag size="small" :type="row.managed ? 'primary' : 'info'" effect="plain">
-            {{ row.managed ? 'sshGO' : '系统' }}
+            {{ row.managed ? 'SSHPad' : '系统' }}
           </el-tag>
         </template>
       </el-table-column>

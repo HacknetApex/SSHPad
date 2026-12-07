@@ -145,7 +145,7 @@ func (s *ConnectionService) ExportConnections(path string) (int, error) {
 	}
 	data, err := json.MarshalIndent(connectionExportFile{
 		Version:     1,
-		ExportedAt:  "sshGO",
+		ExportedAt:  "SSHPad",
 		Connections: full,
 	}, "", "  ")
 	if err != nil {

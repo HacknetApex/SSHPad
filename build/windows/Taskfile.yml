@@ -101,7 +101,7 @@ tasks:
         vars:
           INSTALL_SCOPE: '{{.INSTALL_SCOPE | default "machine"}}'
       - cmd: >-
-          powershell -NoProfile -Command 'if (Test-Path "{{.ROOT_DIR}}/{{.BIN_DIR}}/sshGO-x64-installer.exe") { $f = Get-Item "{{.ROOT_DIR}}/{{.BIN_DIR}}/sshGO-x64-installer.exe"; Write-Output ("安装包 " + $f.Name + "  " + ("{0:N2}" -f ($f.Length / 1MB)) + " MB") }'
+          powershell -NoProfile -Command 'if (Test-Path "{{.ROOT_DIR}}/{{.BIN_DIR}}/SSHPad-x64-installer.exe") { $f = Get-Item "{{.ROOT_DIR}}/{{.BIN_DIR}}/SSHPad-x64-installer.exe"; Write-Output ("安装包 " + $f.Name + "  " + ("{0:N2}" -f ($f.Length / 1MB)) + " MB") }'
     vars:
       FORMAT: '{{.FORMAT | default "nsis"}}'
       INSTALL_SCOPE: '{{.INSTALL_SCOPE | default "machine"}}'

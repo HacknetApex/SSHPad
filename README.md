@@ -1,16 +1,16 @@
-# sshGO
+# SSHPad
 
 > 免费开源的 Windows SSH 管理与运维面板
 >
 > Free, open-source SSH manager and server operations panel for Windows.
 
-[![Download](https://img.shields.io/badge/Download-sshGO%2026.12.6-3FDD8F?style=for-the-badge)](https://github.com/HacknetApex/sshGO/releases/latest)
+[![Download](https://img.shields.io/badge/Download-SSHPad%2026.12.7-3FDD8F?style=for-the-badge)](https://github.com/HacknetApex/SSHPad/releases/latest)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![Go](https://img.shields.io/badge/Go-1.26%2B-00ADD8)
 ![Wails](https://img.shields.io/badge/Wails-v3-DF0000)
 ![Vue](https://img.shields.io/badge/Vue-3-42B883)
-![Version](https://img.shields.io/badge/version-26.12.6-4F8CFF)
+![Version](https://img.shields.io/badge/version-26.12.7-4F8CFF)
 ![License](https://img.shields.io/badge/license-MIT-3FDD8F)
 
 ---
@@ -19,11 +19,11 @@
 
 ### 项目介绍
 
-sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板，使用 Go + Wails v3 + Vue 3 + TypeScript 构建。
+SSHPad 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板，使用 Go + Wails v3 + Vue 3 + TypeScript 构建。
 
 所有连接均由本机直接建立到目标服务器，不经过任何中转服务器；无需注册账号、无需登录、连接数量不设上限。连接信息加密保存在本地 SQLite 数据库中。
 
-> sshGO 是独立开源项目，与极目、GMSSH、宝塔面板、1Panel 及其所属公司无任何关联。
+> SSHPad 是独立开源项目，与极目、GMSSH、宝塔面板、1Panel 及其所属公司无任何关联。
 
 ### 功能特性
 
@@ -36,7 +36,7 @@ sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板
 
 **桌面化多会话**
 
-- 顶部固定「sshGO 首页」标签，每台服务器一个独立桌面标签，来回切换保留状态
+- 顶部固定「SSHPad 首页」标签，每台服务器一个独立桌面标签，来回切换保留状态
 - 可拖拽、缩放、最小化、最大化、层叠的窗口管理器
 - 桌面 Dock、开始菜单、桌面右键菜单
 - 六套主题：深空蓝、石墨黑、深海青、极光、晨曦白、暖纸白
@@ -65,9 +65,9 @@ sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板
 
 ### 下载与安装
 
-- GitHub 下载：<https://github.com/HacknetApex/sshGO/releases/latest>
-- 安装包直链：<https://apicheckupdate.ctxcode.cn/sshGO/exedownload/>
-- 官网：<https://sshgo.ctxcode.cn>
+- GitHub 下载：<https://github.com/HacknetApex/SSHPad/releases/latest>
+- 安装包直链：<https://github.com/HacknetApex/SSHPad/releases/latest/download/SSHPad-x64-installer.exe>
+- 项目主页：<https://github.com/HacknetApex/SSHPad>
 - 系统要求：Windows 10 / 11（x64），需要 WebView2 运行时（Windows 11 默认自带）
 
 安装包为 NSIS 安装程序，安装到本机后从桌面或开始菜单启动即可。
@@ -76,11 +76,11 @@ sshGO 是一款面向 Windows 桌面端的免费开源 SSH 管理与运维面板
 
 ### 使用方式
 
-1. 打开 sshGO，进入首页机器列表。
+1. 打开 SSHPad，进入首页机器列表。
 2. 点击「添加机器」，填写名称、主机、端口、用户名与密码或私钥。
 3. 点击机器卡片，等待真实连接日志完成。
 4. 进入服务器桌面后，双击图标打开终端、文件、监控、网站、Docker 等功能。
-5. 顶部「sshGO 首页」可随时返回连接列表，主机标签会保留桌面状态。
+5. 顶部「SSHPad 首页」可随时返回连接列表，主机标签会保留桌面状态。
 
 ### 自动更新
 
@@ -119,7 +119,7 @@ wails3 build
 wails3 package GOOS=windows
 ```
 
-构建产物：`bin/sshGO-x64-installer.exe`
+构建产物：`bin/SSHPad-x64-installer.exe`
 
 ### 安全与隐私
 
@@ -130,7 +130,7 @@ wails3 package GOOS=windows
 
 ### 版本号规则
 
-版本号格式为 `YY.M.D`（年.月.日），例如 `26.12.6` 表示 2026 年 12 月 6 日。版本号集中定义于 `internal/version/version.go`。
+版本号格式为 `YY.M.D`（年.月.日），例如 `26.12.7` 表示 2026 年 12 月 7 日。版本号集中定义于 `internal/version/version.go`。
 
 ### 参与贡献
 
@@ -142,7 +142,7 @@ wails3 package GOOS=windows
 
 ### 开源声明
 
-sshGO 是独立开源项目，与极目、GMSSH、宝塔面板、1Panel 及其所属公司无任何关联，也未获得其授权或背书。
+SSHPad 是独立开源项目，与极目、GMSSH、宝塔面板、1Panel 及其所属公司无任何关联，也未获得其授权或背书。
 
 ---
 
@@ -150,11 +150,11 @@ sshGO 是独立开源项目，与极目、GMSSH、宝塔面板、1Panel 及其�
 
 ### Overview
 
-sshGO is a free, open-source SSH manager and server operations panel for Windows, built with Go, Wails v3, Vue 3, and TypeScript.
+SSHPad is a free, open-source SSH manager and server operations panel for Windows, built with Go, Wails v3, Vue 3, and TypeScript.
 
 Every SSH connection is established directly from your machine to the target server. There is no relay server, no account system, and no connection limit. Credentials are encrypted and stored locally in SQLite.
 
-> sshGO is an independent open-source project. It is not affiliated with, endorsed by, or connected to GMSSH, Baota (BT Panel), 1Panel, or their parent companies.
+> SSHPad is an independent open-source project. It is not affiliated with, endorsed by, or connected to GMSSH, Baota (BT Panel), 1Panel, or their parent companies.
 
 ### Features
 
@@ -191,28 +191,28 @@ Every SSH connection is established directly from your machine to the target ser
 
 ### Download and installation
 
-- GitHub Releases: <https://github.com/HacknetApex/sshGO/releases/latest>
-- Installer: <https://apicheckupdate.ctxcode.cn/sshGO/exedownload/>
-- Website: <https://sshgo.ctxcode.cn>
+- GitHub Releases: <https://github.com/HacknetApex/SSHPad/releases/latest>
+- Installer: <https://github.com/HacknetApex/SSHPad/releases/latest/download/SSHPad-x64-installer.exe>
+- Project homepage: <https://github.com/HacknetApex/SSHPad>
 - Requirements: Windows 10 / 11 (x64) with the WebView2 runtime (included in Windows 11)
 
-The installer is built with NSIS. After installation, launch sshGO from the desktop shortcut or the Start menu.
+The installer is built with NSIS. After installation, launch SSHPad from the desktop shortcut or the Start menu.
 
 > If SmartScreen appears on first launch, choose "More info" and then "Run anyway".
 
 ### Getting started
 
-1. Open sshGO. The home screen shows your machine list.
+1. Open SSHPad. The home screen shows your machine list.
 2. Click "Add machine" and enter the name, host, port, username, and password or private key.
 3. Click a machine card and wait for the real connection log to finish.
 4. On the server desktop, double-click icons to open the terminal, files, monitoring, websites, Docker, and more.
-5. Use the "sshGO Home" tab at any time to return to the machine list; server tabs keep their window state.
+5. Use the "SSHPad Home" tab at any time to return to the machine list; server tabs keep their window state.
 
 ### Automatic updates
 
 - The app checks for updates three seconds after startup, and the sidebar provides a manual check entry.
 - When a new version is available, a dialog offers to postpone or download and install immediately.
-- After download, the installer runs automatically, upgrades in place, and restarts sshGO while keeping local data.
+- After download, the installer runs automatically, upgrades in place, and restarts SSHPad while keeping local data.
 
 ### Tech stack
 
@@ -245,7 +245,7 @@ wails3 build
 wails3 package GOOS=windows
 ```
 
-Output: `bin/sshGO-x64-installer.exe`
+Output: `bin/SSHPad-x64-installer.exe`
 
 ### Security and privacy
 
@@ -256,7 +256,7 @@ Output: `bin/sshGO-x64-installer.exe`
 
 ### Versioning
 
-Versions use the `YY.M.D` format. For example, `26.12.6` means December 6, 2026. The version is defined in `internal/version/version.go`.
+Versions use the `YY.M.D` format. For example, `26.12.7` means December 7, 2026. The version is defined in `internal/version/version.go`.
 
 ### Contributing
 

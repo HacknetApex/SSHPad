@@ -43,7 +43,7 @@ func (s *UpdateService) CheckUpdate() (model.UpdateInfo, error) {
 		return model.UpdateInfo{}, err
 	}
 	return model.UpdateInfo{
-		HasUpdate:      update.HasUpdate(remote),
+		HasUpdate:      update.IsNewer(remote, version.Version),
 		Version:        remote,
 		Notes:          notes,
 		CurrentVersion: version.Version,
@@ -75,7 +75,7 @@ func (s *UpdateService) DownloadUpdate() (string, error) {
 	return path, nil
 }
 
-// InstallUpdate 在后台启动安装包完成覆盖升级，安装到原路径后重新启动 sshGO。
+// InstallUpdate 在后台启动安装包完成覆盖升级，安装到原路径后重新启动 SSHPad。
 // NSIS 安装包会在原安装目录上直接覆盖旧文件，等同于卸载旧版本后安装新版本，
 // 同时保留原有安装路径与本地数据。
 func (s *UpdateService) InstallUpdate(installerPath string) error {
@@ -108,7 +108,7 @@ func (s *UpdateService) InstallUpdate(installerPath string) error {
 
 // installedExePath 从卸载注册表项读取当前安装的 exe 路径。
 func installedExePath() string {
-	const key = `Software\Microsoft\Windows\CurrentVersion\Uninstall\sshGOsshGO`
+	const key = `Software\Microsoft\Windows\CurrentVersion\Uninstall\SSHPadSSHPad`
 	for _, root := range []registry.Key{registry.LOCAL_MACHINE, registry.CURRENT_USER} {
 		k, err := registry.OpenKey(root, key, registry.QUERY_VALUE|registry.WOW64_64KEY)
 		if err != nil {
@@ -130,7 +130,7 @@ func installedExePath() string {
 	return ""
 }
 
-// updateScript 生成 PowerShell 更新指令：等待当前进程退出后静默覆盖安装，并重新启动 sshGO。
+// updateScript 生成 PowerShell 更新指令：等待当前进程退出后静默覆盖安装，并重新启动 SSHPad。
 func updateScript(installerPath, dir, exePath string) string {
 	quote := func(p string) string {
 		return strings.ReplaceAll(p, "'", "''")

@@ -1,4 +1,4 @@
-// Package model 定义 sshGO 的核心数据结构。
+// Package model 定义 SSHPad 的核心数据结构。
 package model
 
 // ServerMetrics 服务器实时监控指标。
