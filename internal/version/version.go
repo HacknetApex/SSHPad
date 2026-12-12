@@ -10,10 +10,10 @@ const (
 	AppName = "SSHPad"
 
 	// UpdateCheckURL 版本更新检查接口。
-	UpdateCheckURL = "https://apicheckupdate.ctxcode.cn/sshGO"
+	UpdateCheckURL = "https://sshpad.ctxcode.cn/APIupdate/SSHPad"
 
 	// UpdateDownloadURL 最新安装包下载地址。
-	UpdateDownloadURL = "https://apicheckupdate.ctxcode.cn/sshGO/exedownload/"
+	UpdateDownloadURL = "https://sshpad.ctxcode.cn/APIupdate/SSHPad/exedownload/"
 
 	// OfficialUpdateURL 官方更新页地址。
 	OfficialUpdateURL = "https://github.com/HacknetApex/SSHPad/releases/latest"
