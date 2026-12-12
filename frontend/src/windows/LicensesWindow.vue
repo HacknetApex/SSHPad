@@ -51,7 +51,7 @@ onMounted(load)
     <div class="free-note card">
       <strong>免费开源说明</strong>
       <p>
-        SSHPad 完全免费开源，不需要账号登录、授权码、社区版或升级弹窗。
+        sshGO 完全免费开源，不需要账号登录、授权码、社区版或升级弹窗。
         此页仅展示远端服务器的系统授权与 SSH 登录策略，不涉及任何商业授权校验。
       </p>
     </div>

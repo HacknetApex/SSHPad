@@ -21,7 +21,6 @@ import (
 //
 //go:embed all:frontend/dist
 var assets embed.FS
-
 func main() {
 	// 注册终端相关自定义事件，便于生成强类型的前端绑定。
 	application.RegisterEvent[model.TerminalData]("terminal:data")
